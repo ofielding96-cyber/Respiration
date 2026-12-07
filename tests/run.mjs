@@ -198,6 +198,10 @@ test('field tasks point to existing stops; tracker stages point to existing stop
   const stg = new Set(R.STAGES.map(s => s.id));
   for (const [s, st] of Object.entries(TRACKER_STAGE)) { assert(stopIds.has(s), 'tracker ' + s); assert(st === null || stg.has(st), s + ' → ' + st); }
 });
+const { BRIDGES } = await import('../src/content/stops.js');
+test('V1.1: every change of environment along the guided trip has a narrative bridge', () => {
+  for (let i = 1; i < STOPS.length; i++) { const a = STOPS[i - 1].env, b = STOPS[i].env; if (a !== b) assert(BRIDGES[`${a}>${b}`], `${a}>${b}`); }
+});
 test('V1.1: exam practice is about 40/40/20 AO1/AO2/AO3 by marks, with genuine AO3 items', () => {
   const mk = { AO1: 0, AO2: 0, AO3: 0 }; EXAM.flatMap(s => s.questions).forEach(q => { mk[q.ao] += parseInt(q.marks) || 1; });
   const t = mk.AO1 + mk.AO2 + mk.AO3;

@@ -106,3 +106,27 @@ export const CINEMATIC = [
   { stop: 'mi_cristae', text: 'Inside the mitochondria, oxygen reacts with glucose. Energy is transferred to keep the cell working.', ms: 5200 },
   { stop: 't_body', text: 'Your mission: follow a breath of air from the atmosphere to the mitochondria, and discover how your cells transfer the energy they need.', ms: 7000 }
 ];
+
+// V1.1: narrative bridges shown during the transition between two environments (from env > to env), so each change of
+// scene reads as one continuous journey rather than a cut. Both directions are covered where the route runs both ways.
+export const BRIDGES = {
+  'torso>airways': 'In through the nose and mouth, down the trachea – the air is warmed, moistened and filtered on the way.',
+  'airways>torso': 'Back out to the whole body.',
+  'airways>epithelium': 'Closer still: the lining of the airway, where cilia sweep mucus and trapped dust towards the throat.',
+  'epithelium>airways': 'Back into the airway, following the air deeper into the lungs.',
+  'airways>alveoli': 'The smallest bronchioles end in clusters of alveoli – millions of tiny air sacs.',
+  'alveoli>airways': 'Back up the branching airways.',
+  'alveoli>barrier': 'Shrinking to the scale of molecules: the wall between air and blood is thinner than a thousandth of a millimetre.',
+  'barrier>alveoli': 'Back out to the alveoli.',
+  'barrier>circulation': 'Oxygen is now in the blood. The pulmonary vein carries it to the heart, which pumps it round the body.',
+  'circulation>barrier': 'Back to the lungs, where carbon dioxide leaves the blood.',
+  'circulation>muscle': 'Arteries branch into capillaries that run between the muscle fibres.',
+  'muscle>circulation': 'The blood, now carrying more carbon dioxide, returns towards the heart in the veins.',
+  'muscle>mito': 'Into a muscle fibre, where mitochondria use the oxygen.',
+  'mito>muscle': 'Back out of the mitochondrion into the muscle fibre.',
+  'mito>molecules': 'Down to the atoms: what actually happens to glucose and oxygen?',
+  'molecules>anaerobic': 'What if there is not enough oxygen? Respiration without it, in muscle and in yeast.',
+  'anaerobic>lab': 'Out to the whole person: a volunteer exercising in the lab.',
+  'lab>torso': 'From the exercising body back to the breathing system.',
+  'torso>lab': 'From one breath to a whole body at work.'
+};

@@ -4,7 +4,7 @@ import { EnvControls } from './ui/envctrl.js';
 import { Tracker } from './ui/tracker.js';
 import { EXPEDITIONS, expeditionOf, LENGTHS, MISSIONS } from './content/expeditions.js';
 import { h, openModal, modalOpen, toast } from './ui/dom.js';
-import { STOPS, CHECKPOINTS, checkpointOf, CINEMATIC } from './content/stops.js';
+import { STOPS, CHECKPOINTS, checkpointOf, CINEMATIC, BRIDGES } from './content/stops.js';
 import { HOTSPOTS } from './content/hotspots.js';
 import { CHALLENGES } from './content/questions.js';
 import { VOCAB } from './content/vocab.js';
@@ -196,11 +196,13 @@ export class App {
     const el = document.getElementById('transition'), lbl = document.getElementById('transition-text'), sub = document.getElementById('transition-sub');
     const dir = LEVEL_ORDER.indexOf(to.level) - LEVEL_ORDER.indexOf(from?.level || 'body');
     lbl.textContent = dir > 0 ? 'Zooming in…' : dir < 0 ? 'Zooming out…' : 'Travelling…';
+    const bridge = from && from.env !== to.env ? BRIDGES[`${from.env}>${to.env}`] : null;
     sub.textContent = `${to.name} · ${LEVELS[to.level].name}`;
+    const story = document.getElementById('transition-story'); if (story) { story.textContent = bridge || ''; story.hidden = !bridge; }
     const reduced = !!this.settings.get('reducedMotion');
     el.classList.toggle('zoom-in', dir >= 0); el.classList.toggle('zoom-out', dir < 0);
     el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
-    const half = reduced ? 260 : 650;
+    const half = reduced ? 260 : bridge ? 1300 : 650; // V1.1: long enough to read the narrative line
     setTimeout(() => {
       try { done(); } catch (e) { console.error(e); }
       setTimeout(() => { el.classList.remove('on'); setTimeout(() => { el.hidden = true; this.transitioning = false; const p = this.pendingTravel; this.pendingTravel = null; if (p != null && STOPS[p] && STOPS[p].id !== this.currentStopDef().id) this.travelTo(p); }, reduced ? 200 : 450); }, reduced ? 60 : 250);

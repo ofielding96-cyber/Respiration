@@ -438,6 +438,7 @@ table.data caption { caption-side: top; text-align: left; font-size: .78rem; col
 #transition p { margin: 4px 0; }
 #transition-text { font-size: 1.5rem; font-weight: 700; color: #eef3f7; }
 #transition-sub { color: var(--accent); }
+#transition-story { max-width: 34em; margin: 10px auto 0; padding: 0 16px; color: #e6eef5; font-size: 1.05rem; line-height: 1.45; text-align: center; } /* V1.1 narrative bridge */
 .tr-rings { position: relative; width: 160px; height: 160px; margin: 0 auto 14px; }
 .tr-rings span { position: absolute; inset: 0; border: 2px solid rgba(79, 209, 197, 0.7); border-radius: 50%; }
 #transition.on.zoom-in .tr-rings span { animation: ringIn 1.1s ease-in infinite; }
