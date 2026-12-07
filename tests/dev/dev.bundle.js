@@ -8909,9 +8909,9 @@
      * @param {Sphere} sphere - The bounding sphere to test.
      * @return {boolean} Whether the given bounding sphere intersects with this bounding box.
      */
-    intersectsSphere(sphere) {
-      this.clampPoint(sphere.center, _vector$b);
-      return _vector$b.distanceToSquared(sphere.center) <= sphere.radius * sphere.radius;
+    intersectsSphere(sphere2) {
+      this.clampPoint(sphere2.center, _vector$b);
+      return _vector$b.distanceToSquared(sphere2.center) <= sphere2.radius * sphere2.radius;
     }
     /**
      * Returns `true` if the given plane intersects with this bounding box.
@@ -9693,9 +9693,9 @@
      * @param {Sphere} sphere - The sphere to copy.
      * @return {Sphere} A reference to this sphere.
      */
-    copy(sphere) {
-      this.center.copy(sphere.center);
-      this.radius = sphere.radius;
+    copy(sphere2) {
+      this.center.copy(sphere2.center);
+      this.radius = sphere2.radius;
       return this;
     }
     /**
@@ -9746,9 +9746,9 @@
      * @param {Sphere} sphere - The sphere to test.
      * @return {boolean} Whether this sphere intersects with the given one or not.
      */
-    intersectsSphere(sphere) {
-      const radiusSum = this.radius + sphere.radius;
-      return sphere.center.distanceToSquared(this.center) <= radiusSum * radiusSum;
+    intersectsSphere(sphere2) {
+      const radiusSum = this.radius + sphere2.radius;
+      return sphere2.center.distanceToSquared(this.center) <= radiusSum * radiusSum;
     }
     /**
      * Returns `true` if this sphere intersects with the given box.
@@ -9850,20 +9850,20 @@
      * @param {Sphere} sphere - The sphere to include.
      * @return {Sphere} A reference to this sphere.
      */
-    union(sphere) {
-      if (sphere.isEmpty()) {
+    union(sphere2) {
+      if (sphere2.isEmpty()) {
         return this;
       }
       if (this.isEmpty()) {
-        this.copy(sphere);
+        this.copy(sphere2);
         return this;
       }
-      if (this.center.equals(sphere.center) === true) {
-        this.radius = Math.max(this.radius, sphere.radius);
+      if (this.center.equals(sphere2.center) === true) {
+        this.radius = Math.max(this.radius, sphere2.radius);
       } else {
-        _v2$2.subVectors(sphere.center, this.center).setLength(sphere.radius);
-        this.expandByPoint(_v1$3.copy(sphere.center).add(_v2$2));
-        this.expandByPoint(_v1$3.copy(sphere.center).sub(_v2$2));
+        _v2$2.subVectors(sphere2.center, this.center).setLength(sphere2.radius);
+        this.expandByPoint(_v1$3.copy(sphere2.center).add(_v2$2));
+        this.expandByPoint(_v1$3.copy(sphere2.center).sub(_v2$2));
       }
       return this;
     }
@@ -9873,8 +9873,8 @@
      * @param {Sphere} sphere - The sphere to test for equality.
      * @return {boolean} Whether this bounding sphere is equal with the given one.
      */
-    equals(sphere) {
-      return sphere.center.equals(this.center) && sphere.radius === this.radius;
+    equals(sphere2) {
+      return sphere2.center.equals(this.center) && sphere2.radius === this.radius;
     }
     /**
      * Returns a new sphere with copied values from this instance.
@@ -11318,8 +11318,8 @@
      * @param {Sphere} sphere - The sphere to compute the distance for.
      * @return {number} The signed distance.
      */
-    distanceToSphere(sphere) {
-      return this.distanceToPoint(sphere.center) - sphere.radius;
+    distanceToSphere(sphere2) {
+      return this.distanceToPoint(sphere2.center) - sphere2.radius;
     }
     /**
      * Projects a the given point onto the plane.
@@ -11382,8 +11382,8 @@
      * @param {Sphere} sphere - The bounding sphere to test.
      * @return {boolean} Whether the given bounding sphere intersects with the plane or not.
      */
-    intersectsSphere(sphere) {
-      return sphere.intersectsPlane(this);
+    intersectsSphere(sphere2) {
+      return sphere2.intersectsPlane(this);
     }
     /**
      * Returns a coplanar vector to the plane, by calculating the
@@ -12410,12 +12410,12 @@
      * @param {Vector3} target - The target vector that is used to store the method's result.
      * @return {?Vector3} The intersection point.
      */
-    intersectSphere(sphere, target) {
-      if (sphere.radius < 0) return null;
-      _vector$7.subVectors(sphere.center, this.origin);
+    intersectSphere(sphere2, target) {
+      if (sphere2.radius < 0) return null;
+      _vector$7.subVectors(sphere2.center, this.origin);
       const tca = _vector$7.dot(this.direction);
       const d2 = _vector$7.dot(_vector$7) - tca * tca;
-      const radius2 = sphere.radius * sphere.radius;
+      const radius2 = sphere2.radius * sphere2.radius;
       if (d2 > radius2) return null;
       const thc = Math.sqrt(radius2 - d2);
       const t0 = tca - thc;
@@ -12430,9 +12430,9 @@
      * @param {Sphere} sphere - The sphere to intersect.
      * @return {boolean} Whether this ray intersects with the given sphere or not.
      */
-    intersectsSphere(sphere) {
-      if (sphere.radius < 0) return false;
-      return this.distanceSqToPoint(sphere.center) <= sphere.radius * sphere.radius;
+    intersectsSphere(sphere2) {
+      if (sphere2.radius < 0) return false;
+      return this.distanceSqToPoint(sphere2.center) <= sphere2.radius * sphere2.radius;
     }
     /**
      * Computes the distance from the ray's origin to the given plane. Returns `null` if the ray
@@ -13393,10 +13393,10 @@
      * @param {Sphere} sphere - The bounding sphere to test.
      * @return {boolean} Whether the bounding sphere is intersecting this frustum or not.
      */
-    intersectsSphere(sphere) {
+    intersectsSphere(sphere2) {
       const planes = this.planes;
-      const center = sphere.center;
-      const negRadius = -sphere.radius;
+      const center = sphere2.center;
+      const negRadius = -sphere2.radius;
       for (let i = 0; i < 6; i++) {
         const distance = planes[i].distanceToPoint(center);
         if (distance < negRadius) {
@@ -13529,10 +13529,10 @@
      * @param {Sphere} sphere - The bounding sphere to test.
      * @return {boolean} Whether the sphere is visible in any camera.
      */
-    intersectsSphere(sphere) {
+    intersectsSphere(sphere2) {
       const frustums = this._frustums;
       for (let i = 0; i < this._count; i++) {
-        if (frustums[i].intersectsSphere(sphere)) return true;
+        if (frustums[i].intersectsSphere(sphere2)) return true;
       }
       return false;
     }
@@ -13592,6 +13592,167 @@
       return new _FrustumArray().copy(this);
     }
   };
+  var PointsMaterial = class extends Material {
+    /**
+     * Constructs a new points material.
+     *
+     * @param {Object} [parameters] - An object with one or more properties
+     * defining the material's appearance. Any property of the material
+     * (including any property from inherited materials) can be passed
+     * in here. Color values can be passed any type of value accepted
+     * by {@link Color#set}.
+     */
+    constructor(parameters) {
+      super();
+      this.isPointsMaterial = true;
+      this.type = "PointsMaterial";
+      this.color = new Color(16777215);
+      this.map = null;
+      this.alphaMap = null;
+      this.size = 1;
+      this.sizeAttenuation = true;
+      this.fog = true;
+      this.setValues(parameters);
+    }
+    copy(source) {
+      super.copy(source);
+      this.color.copy(source.color);
+      this.map = source.map;
+      this.alphaMap = source.alphaMap;
+      this.size = source.size;
+      this.sizeAttenuation = source.sizeAttenuation;
+      this.fog = source.fog;
+      return this;
+    }
+  };
+  var _inverseMatrix = /* @__PURE__ */ new Matrix4();
+  var _ray = /* @__PURE__ */ new Ray();
+  var _sphere = /* @__PURE__ */ new Sphere();
+  var _position$3 = /* @__PURE__ */ new Vector3();
+  var Points = class extends Object3D {
+    /**
+     * Constructs a new point cloud.
+     *
+     * @param {BufferGeometry} [geometry] - The points geometry.
+     * @param {Material|Array<Material>} [material] - The points material.
+     */
+    constructor(geometry = new BufferGeometry(), material = new PointsMaterial()) {
+      super();
+      this.isPoints = true;
+      this.type = "Points";
+      this.geometry = geometry;
+      this.material = material;
+      this.morphTargetDictionary = void 0;
+      this.morphTargetInfluences = void 0;
+      this.updateMorphTargets();
+    }
+    copy(source, recursive) {
+      super.copy(source, recursive);
+      if (source.morphTargetInfluences !== void 0) {
+        this.morphTargetInfluences = source.morphTargetInfluences.slice();
+      } else {
+        this.morphTargetInfluences = void 0;
+      }
+      if (source.morphTargetDictionary !== void 0) {
+        this.morphTargetDictionary = Object.assign({}, source.morphTargetDictionary);
+      } else {
+        this.morphTargetDictionary = void 0;
+      }
+      this.material = Array.isArray(source.material) ? source.material.slice() : source.material;
+      this.geometry = source.geometry;
+      return this;
+    }
+    /**
+     * Returns `true` if this point cloud intersects the given frustum.
+     *
+     * @param {Frustum|FrustumArray} frustum - The frustum to test.
+     * @return {boolean} Whether this point cloud intersects the given frustum or not.
+     */
+    intersectsFrustum(frustum) {
+      return frustum.intersectsObject(this);
+    }
+    /**
+     * Computes intersection points between a casted ray and this point cloud.
+     *
+     * @param {Raycaster} raycaster - The raycaster.
+     * @param {Array<Object>} intersects - The target array that holds the intersection points.
+     */
+    raycast(raycaster, intersects) {
+      const geometry = this.geometry;
+      const matrixWorld = this.matrixWorld;
+      const threshold = raycaster.params.Points.threshold;
+      const drawRange = geometry.drawRange;
+      if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
+      _sphere.copy(geometry.boundingSphere);
+      _sphere.applyMatrix4(matrixWorld);
+      _sphere.radius += threshold;
+      if (raycaster.ray.intersectsSphere(_sphere) === false) return;
+      _inverseMatrix.copy(matrixWorld).invert();
+      _ray.copy(raycaster.ray).applyMatrix4(_inverseMatrix);
+      const localThreshold = threshold / ((this.scale.x + this.scale.y + this.scale.z) / 3);
+      const localThresholdSq = localThreshold * localThreshold;
+      const index = geometry.index;
+      const attributes = geometry.attributes;
+      const positionAttribute = attributes.position;
+      if (index !== null) {
+        const start = Math.max(0, drawRange.start);
+        const end = Math.min(index.count, drawRange.start + drawRange.count);
+        for (let i = start, il = end; i < il; i++) {
+          const a = index.getX(i);
+          _position$3.fromBufferAttribute(positionAttribute, a);
+          testPoint(_position$3, a, localThresholdSq, matrixWorld, raycaster, intersects, this);
+        }
+      } else {
+        const start = Math.max(0, drawRange.start);
+        const end = Math.min(positionAttribute.count, drawRange.start + drawRange.count);
+        for (let i = start, l = end; i < l; i++) {
+          _position$3.fromBufferAttribute(positionAttribute, i);
+          testPoint(_position$3, i, localThresholdSq, matrixWorld, raycaster, intersects, this);
+        }
+      }
+    }
+    /**
+     * Sets the values of {@link Points#morphTargetDictionary} and {@link Points#morphTargetInfluences}
+     * to make sure existing morph targets can influence this 3D object.
+     */
+    updateMorphTargets() {
+      const geometry = this.geometry;
+      const morphAttributes = geometry.morphAttributes;
+      const keys = Object.keys(morphAttributes);
+      if (keys.length > 0) {
+        const morphAttribute = morphAttributes[keys[0]];
+        if (morphAttribute !== void 0) {
+          this.morphTargetInfluences = [];
+          this.morphTargetDictionary = {};
+          for (let m = 0, ml = morphAttribute.length; m < ml; m++) {
+            const name = morphAttribute[m].name || String(m);
+            this.morphTargetInfluences.push(0);
+            this.morphTargetDictionary[name] = m;
+          }
+        }
+      }
+    }
+  };
+  function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, intersects, object) {
+    const rayPointDistanceSq = _ray.distanceSqToPoint(point);
+    if (rayPointDistanceSq < localThresholdSq) {
+      const intersectPoint = new Vector3();
+      _ray.closestPointToPoint(point, intersectPoint);
+      intersectPoint.applyMatrix4(matrixWorld);
+      const distance = raycaster.ray.origin.distanceTo(intersectPoint);
+      if (distance < raycaster.near || distance > raycaster.far) return;
+      intersects.push({
+        distance,
+        distanceToRay: Math.sqrt(rayPointDistanceSq),
+        point: intersectPoint,
+        index,
+        face: null,
+        faceIndex: null,
+        barycoord: null,
+        object
+      });
+    }
+  }
   var CubeTexture = class extends Texture {
     /**
      * Constructs a new cube texture.
@@ -14579,7 +14740,7 @@
       const normals = [];
       const binormals = [];
       const vec = new Vector3();
-      const mat = new Matrix4();
+      const mat2 = new Matrix4();
       for (let i = 0; i <= segments; i++) {
         const u = i / segments;
         tangents[i] = this.getTangentAt(u, new Vector3());
@@ -14611,7 +14772,7 @@
         if (vec.length() > Number.EPSILON) {
           vec.normalize();
           const theta = Math.acos(clamp(tangents[i - 1].dot(tangents[i]), -1, 1));
-          normals[i].applyMatrix4(mat.makeRotationAxis(vec, theta));
+          normals[i].applyMatrix4(mat2.makeRotationAxis(vec, theta));
         }
         binormals[i].crossVectors(tangents[i], normals[i]);
       }
@@ -14622,7 +14783,7 @@
           theta = -theta;
         }
         for (let i = 1; i <= segments; i++) {
-          normals[i].applyMatrix4(mat.makeRotationAxis(tangents[i], theta * i));
+          normals[i].applyMatrix4(mat2.makeRotationAxis(tangents[i], theta * i));
           binormals[i].crossVectors(tangents[i], normals[i]);
         }
       }
@@ -24846,7 +25007,7 @@
         scene2.traverse(function(object) {
           if (object.material) {
             if (Array.isArray(object.material)) {
-              object.material.forEach((mat) => mat.needsUpdate = true);
+              object.material.forEach((mat2) => mat2.needsUpdate = true);
             } else {
               object.material.needsUpdate = true;
             }
@@ -30807,6 +30968,39 @@ void main() {
     ctx.fillRect(0, 0, size, size);
     return finish(c, false);
   }
+  function floorTexture(size = 512) {
+    const c = canvas(size), ctx = c.getContext("2d"), r = rng(7);
+    ctx.fillStyle = "#9aa7b1";
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 2600; i++) {
+      const v2 = 130 + r() * 60;
+      ctx.fillStyle = `rgba(${v2},${v2 + 6},${v2 + 10},0.35)`;
+      ctx.fillRect(r() * size, r() * size, 2, 2);
+    }
+    ctx.strokeStyle = "rgba(40,50,60,0.45)";
+    ctx.lineWidth = 3;
+    for (let i = 0; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * size / 2, 0);
+      ctx.lineTo(i * size / 2, size);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i * size / 2);
+      ctx.lineTo(size, i * size / 2);
+      ctx.stroke();
+    }
+    return finish(c);
+  }
+  function wallTexture(size = 256) {
+    const c = canvas(size), ctx = c.getContext("2d"), r = rng(11);
+    ctx.fillStyle = "#c9d3da";
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 900; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${0.05 * r()})`;
+      ctx.fillRect(r() * size, r() * size, 3, 3);
+    }
+    return finish(c);
+  }
   function striationTexture(size = 256) {
     const c = canvas(size, 64), ctx = c.getContext("2d");
     for (let x = 0; x < size; x++) {
@@ -30817,6 +31011,26 @@ void main() {
       ctx.fillRect(x, 0, 1, 64);
     }
     return finish(c);
+  }
+  function signTexture(title, sub = "", icon = "", w = 512, hgt = 160) {
+    const c = canvas(w, hgt), ctx = c.getContext("2d");
+    ctx.fillStyle = "#0d1824";
+    ctx.fillRect(0, 0, w, hgt);
+    ctx.fillStyle = "#4fd1c5";
+    ctx.fillRect(0, 0, 10, hgt);
+    ctx.strokeStyle = "#2b4258";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, w - 4, hgt - 4);
+    ctx.fillStyle = "#eef3f7";
+    ctx.font = 'bold 46px "Segoe UI", Arial, sans-serif';
+    ctx.textBaseline = "middle";
+    ctx.fillText((icon ? icon + "  " : "") + title, 34, sub ? hgt * 0.38 : hgt / 2, w - 50);
+    if (sub) {
+      ctx.fillStyle = "#a9bccd";
+      ctx.font = '28px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(sub, 34, hgt * 0.74, w - 50);
+    }
+    return finish(c, false);
   }
   var _sheetCache = /* @__PURE__ */ new Map();
   function cellSheetTexture({ base = "#d9b48c", edge = "#8a5a3c", nucleus = "#6b4a7a", cells = 8, size = 256, seed: seed2 = 4, nuclei = true, elong = 1, jitter = 0.8, edgeW = 0.09, tone = 0.12 } = {}) {
@@ -30907,7 +31121,7 @@ void main() {
     const k = key && JSON.stringify([key, color, opacity, side, rimStrength, mottle]);
     if (k && cache.has(k)) return cache.get(k);
     const transparent = opacity < 1;
-    const mat = new MeshStandardMaterial({
+    const mat2 = new MeshStandardMaterial({
       color,
       roughness,
       metalness,
@@ -30925,8 +31139,8 @@ void main() {
       clippingPlanes: clip
     });
     const rimU = { uRimColor: { value: new Color(rim) }, uRim: { value: rimStrength }, uMottle: { value: mottle }, uMScale: { value: mottleScale } };
-    mat.userData.rim = rimU;
-    mat.onBeforeCompile = (shader) => {
+    mat2.userData.rim = rimU;
+    mat2.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, bioUniforms, rimU);
       shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWPos;").replace("#include <project_vertex>", "#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
       shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>
@@ -30942,9 +31156,9 @@ void main() {
         outgoingLight += uRimColor * rimF * uRim;
         #include <opaque_fragment>`);
     };
-    mat.customProgramCacheKey = () => "bio" + (transparent ? "t" : "o") + (vertexColors ? "v" : "") + (map ? "m" : "") + (bumpMap ? "b" : "");
-    if (k) cache.set(k, mat);
-    return mat;
+    mat2.customProgramCacheKey = () => "bio" + (transparent ? "t" : "o") + (vertexColors ? "v" : "") + (map ? "m" : "") + (bumpMap ? "b" : "");
+    if (k) cache.set(k, mat2);
+    return mat2;
   }
   function membraneMat(color, opacity = 0.32, rimStrength = 0.35, extra = {}) {
     return bioMat({ color, opacity, side: DoubleSide, rim: color, rimStrength, roughness: 0.55, mottle: 0.15, ...extra });
@@ -31417,6 +31631,25 @@ void main() {
     f.position.set(-keyPos[0], -keyPos[1] * 0.4, -keyPos[2]);
     group.add(f);
   }
+  function cytosol(count, sampler, color = 16777215, size = 0.25, opacity = 0.35, tex = null, { fade = [1.5, 5] } = {}) {
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const p = sampler(i);
+      pos[i * 3] = p.x;
+      pos[i * 3 + 1] = p.y;
+      pos[i * 3 + 2] = p.z;
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(pos, 3));
+    const m = new PointsMaterial({ color, size, transparent: true, opacity, depthWrite: false, map: tex, sizeAttenuation: true });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uFade = { value: new Vector2(fade[0], fade[1]) };
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform vec2 uFade; varying float vFade;").replace("#include <project_vertex>", "#include <project_vertex>\nvFade = smoothstep(uFade.x, uFade.y, -mvPosition.z);");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vFade;").replace("#include <alphatest_fragment>", "diffuseColor.a *= vFade;\n#include <alphatest_fragment>");
+    };
+    m.customProgramCacheKey = () => "cytosol-fade";
+    return new Points(g, m);
+  }
 
   // src/sim/respiration.js
   var SUBSTANCES = [
@@ -31429,6 +31662,14 @@ void main() {
     { id: "energy", name: "Energy transferred", formula: "", color: "#ffd166", shape: "spark" }
   ];
   var SUB = Object.fromEntries(SUBSTANCES.map((s) => [s.id, s]));
+  var FORMULA = {
+    glucose: { C: 6, H: 12, O: 6 },
+    o2: { O: 2 },
+    co2: { C: 1, O: 2 },
+    water: { H: 2, O: 1 },
+    lactic: { C: 3, H: 6, O: 3 },
+    ethanol: { C: 2, H: 6, O: 1 }
+  };
   var REACTIONS = {
     aerobic: {
       name: "Aerobic respiration",
@@ -31461,6 +31702,11 @@ void main() {
       kJ: 230
     }
   };
+  function atomCount(side) {
+    const n = {};
+    for (const [m, k] of Object.entries(side)) for (const [el, c] of Object.entries(FORMULA[m])) n[el] = (n[el] || 0) + c * k;
+    return n;
+  }
   var ENERGY_RATIO = REACTIONS.aerobic.atp / REACTIONS.lactic.atp;
   var MECH = { FRC: 2.4, TV: 0.5, BR: 12, R: 0.15 };
   function ventilationSim({ mode = "quiet", R = MECH.R } = {}) {
@@ -31512,13 +31758,95 @@ void main() {
   var P50 = 3.5;
   var HILL = 2.7;
   var hbSaturation = (pO2) => pO2 <= 0 ? 0 : pO2 ** HILL / (pO2 ** HILL + P50 ** HILL);
+  var INTENSITIES = {
+    rest: { id: "rest", name: "Rest", w: 0 },
+    light: { id: "light", name: "Light exercise", w: 0.3 },
+    moderate: { id: "moderate", name: "Moderate exercise", w: 0.55 },
+    vigorous: { id: "vigorous", name: "Vigorous exercise", w: 0.85 },
+    recovery: { id: "recovery", name: "Recovery", w: 0 }
+  };
+  var lerpTable = (w, pts) => {
+    for (let i = 1; i < pts.length; i++) if (w <= pts[i][0]) {
+      const [a, va] = pts[i - 1], [b, vb] = pts[i];
+      return va + (vb - va) * (w - a) / (b - a);
+    }
+    return pts[pts.length - 1][1];
+  };
+  var VO2_MAX = 2.7;
+  function steady(w) {
+    const hr = lerpTable(w, [[0, 70], [0.3, 105], [0.55, 135], [0.85, 175], [1, 190]]);
+    const br = lerpTable(w, [[0, 12], [0.3, 18], [0.55, 26], [0.85, 40], [1, 46]]);
+    const tv = lerpTable(w, [[0, 0.5], [0.3, 1.1], [0.55, 1.7], [0.85, 2.4], [1, 2.6]]);
+    const demand = lerpTable(w, [[0, 0.3], [0.3, 1.05], [0.55, 1.8], [0.85, 3], [1, 3.6]]);
+    return { hr, br, tv, ve: br * tv, demand, vo2: Math.min(demand, VO2_MAX) };
+  }
+  function simulateSession(schedule, { dt = 0.25 } = {}) {
+    const rest = steady(0);
+    const st = { hr: rest.hr, br: rest.br, tv: rest.tv, vo2: rest.vo2, lac: 1, fastDebt: 0 };
+    const out = [];
+    let t2 = 0;
+    let lastW = 0;
+    for (const blk of schedule) {
+      const target = steady(blk.w), n = Math.round(blk.min / dt);
+      for (let i = 0; i < n; i++) {
+        const up = blk.w >= lastW;
+        const tauFast = up ? 0.6 : 1;
+        const k = 1 - Math.exp(-dt / tauFast);
+        const unmet = Math.max(0, target.demand - st.vo2);
+        st.lac += dt * (1.6 * unmet - (st.lac - 1) / 8);
+        const slow = 0.06 * Math.max(0, st.lac - 1);
+        st.hr += (target.hr + 4 * Math.max(0, st.lac - 1) - st.hr) * k;
+        st.br += (target.br + 0.6 * Math.max(0, st.lac - 1) - st.br) * k;
+        st.tv += (target.tv - st.tv) * k;
+        st.vo2 += (Math.min(VO2_MAX, target.vo2 + (blk.w === 0 ? slow : 0)) - st.vo2) * k;
+        t2 += dt;
+        out.push({
+          t: +t2.toFixed(2),
+          w: blk.w,
+          hr: st.hr,
+          br: st.br,
+          tv: st.tv,
+          ve: st.br * st.tv,
+          vo2: st.vo2,
+          vco2: st.vo2,
+          lactate: st.lac,
+          unmet,
+          excess: blk.w === 0 ? Math.max(0, st.vo2 - rest.vo2) : 0,
+          slow: blk.w === 0 ? Math.min(Math.max(0, st.vo2 - rest.vo2), slow) : 0
+        });
+      }
+      lastW = blk.w;
+    }
+    return out;
+  }
+  function oxygenDebt(samples, dt = 0.25) {
+    let total = 0, slow = 0;
+    samples.forEach((s) => {
+      total += s.excess * dt;
+      slow += s.slow * dt;
+    });
+    return { total, slow, fast: total - slow };
+  }
+  var LAB_SCHEDULE = {
+    rest: [{ w: 0, min: 4 }],
+    light: [{ w: 0, min: 1 }, { w: 0.3, min: 5 }],
+    moderate: [{ w: 0, min: 1 }, { w: 0.55, min: 5 }],
+    vigorous: [{ w: 0, min: 1 }, { w: 0.85, min: 5 }],
+    recovery: [{ w: 0, min: 1 }, { w: 0.85, min: 5 }, { w: 0, min: 3 }]
+  };
+  function labReading(id) {
+    const s = simulateSession(LAB_SCHEDULE[id]);
+    const last = s[s.length - 1];
+    return { ...last, series: s, debt: id === "recovery" ? oxygenDebt(simulateSession([{ w: 0, min: 1 }, { w: 0.85, min: 5 }, { w: 0, min: 25 }])) : null };
+  }
   var LUNG_VOLUMES = { TV: 0.5, IRV: 3, ERV: 1.2, RV: 1.2 };
   var VC = LUNG_VOLUMES.TV + LUNG_VOLUMES.IRV + LUNG_VOLUMES.ERV;
   var TLC = VC + LUNG_VOLUMES.RV;
 
   // src/world/kit.js
-  var PICK = { n2: "nitrogen (symbol)", o2: "oxygen (symbol)", co2: "carbon dioxide (symbol)", glucose: "glucose (symbol)", water: "water (symbol)", lactic: "lactic acid (symbol)", ethanol: "ethanol (symbol)", rbc: "red blood cell", dust: "trapped dust particle" };
-  var col = (id) => new Color(SUB[id] ? SUB[id].color : id === "rbc" ? "#c0283a" : id === "n2" ? "#9aa3ad" : "#d8d0c0");
+  var PICK = { n2: "nitrogen (symbol)", o2: "oxygen (symbol)", co2: "carbon dioxide (symbol)", glucose: "glucose (symbol)", water: "water (symbol)", lactic: "lactic acid (symbol)", ethanol: "ethanol (symbol)", rbc: "red blood cell", dust: "trapped dust particle", pyruvate: "pyruvate (symbol; enrichment)", atp: "ATP (symbol; enrichment)" };
+  var EXTRA_COL = { rbc: "#c0283a", n2: "#9aa3ad", pyruvate: "#f08a3a", atp: "#c8f060", dust: "#d8d0c0" };
+  var col = (id) => new Color(SUB[id] ? SUB[id].color : EXTRA_COL[id] || "#d8d0c0");
   function plusGeo(s) {
     const a = new BoxGeometry(s * 1.6, s * 0.5, s * 0.5), b = new BoxGeometry(s * 0.5, s * 1.6, s * 0.5), c = new BoxGeometry(s * 0.5, s * 0.5, s * 1);
     return mergeGeometries([a, b, c]);
@@ -31568,6 +31896,19 @@ void main() {
         return redBloodCellGeo(s);
       case "dust":
         return new IcosahedronGeometry(s * 0.5, 0);
+      case "pyruvate": {
+        const g = new CylinderGeometry(s * 0.5, s * 0.5, s * 0.25, 3);
+        g.rotateX(Math.PI / 2);
+        return g;
+      }
+      // triangle: "half a glucose"
+      case "atp": {
+        const g = beads(3, s * 0.22, s * 0.34);
+        const c = new SphereGeometry(s * 0.36, 10, 8);
+        c.translate(-s * 0.68, 0, 0);
+        c.deleteAttribute("uv");
+        return mergeGeometries([g, c]);
+      }
       default:
         return new SphereGeometry(s * 0.4, 8, 6);
     }
@@ -32395,8 +32736,8 @@ void main() {
       tm.userData.pick = "trachealis smooth muscle";
       G.add(tm);
     }
-    const inst = (geo, mat, list, pick) => {
-      const m = new InstancedMesh(geo, mat, list.length);
+    const inst = (geo, mat2, list, pick) => {
+      const m = new InstancedMesh(geo, mat2, list.length);
       list.forEach((x, i) => m.setMatrixAt(i, x));
       m.userData.pick = pick;
       G.add(m);
@@ -33246,11 +33587,11 @@ void main() {
     [oxyM, deoM].forEach((m) => {
       m.depthWrite = false;
     });
-    const section = (a, b, mat, pick, r = 0.75) => {
+    const section = (a, b, mat2, pick, r = 0.75) => {
       const n = 40, sp = [];
       let span = (b - a + 1) % 1;
       for (let i = 0; i <= n; i++) sp.push(route.getPointAt((a + span * i / n) % 1));
-      const m = new Mesh(varTubeGeo(curve(sp), () => r, { seg: 80, radial: 14 }), mat);
+      const m = new Mesh(varTubeGeo(curve(sp), () => r, { seg: 80, radial: 14 }), mat2);
       m.userData.pick = pick;
       m.renderOrder = 3;
       G.add(m);
@@ -33266,8 +33607,8 @@ void main() {
     G.add(heart);
     const wallM = organMat(11022908, { opacity: 0.38, side: DoubleSide, key: "circ-heart" });
     wallM.depthWrite = false;
-    const ch = (pos, s, mat, pick, seed2) => {
-      const m = new Mesh(blobGeo(1, { seg: 26, amp: 0.06, seed: seed2, sx: s[0], sy: s[1], sz: s[2] }), mat);
+    const ch = (pos, s, mat2, pick, seed2) => {
+      const m = new Mesh(blobGeo(1, { seg: 26, amp: 0.06, seed: seed2, sx: s[0], sy: s[1], sz: s[2] }), mat2);
       m.position.set(...pos);
       m.userData.pick = pick;
       heart.add(m);
@@ -33322,8 +33663,8 @@ void main() {
     const items = [];
     const rider = (id, n, size, visible, offset = 0.45) => {
       const geo = id === "rbc" ? redBloodCellGeo(size, 16, 8) : subGeo(id, size);
-      const mat = id === "rbc" ? new MeshStandardMaterial({ roughness: 0.6, color: 16777215 }) : subMat(id);
-      const im = new InstancedMesh(geo, mat, n);
+      const mat2 = id === "rbc" ? new MeshStandardMaterial({ roughness: 0.6, color: 16777215 }) : subMat(id);
+      const im = new InstancedMesh(geo, mat2, n);
       im.frustumCulled = false;
       im.userData.pick = { rbc: "red blood cell", o2: "oxygen (carried on haemoglobin)", co2: "carbon dioxide (symbol)", glucose: "glucose (dissolved in plasma)" }[id];
       const ps = [];
@@ -33597,6 +33938,625 @@ void main() {
     return env2;
   }
 
+  // src/world/envs/mito.js
+  function buildMito(ctx) {
+    const { q, glow, low } = ctx, rand = rng(5);
+    const env2 = makeEnv("mito", { unitUm: null, radius: 90, fog: { color: 2759700, density: 6e-3 }, params: { atp: true } });
+    const G = env2.group;
+    addLights(G, { sky: 16773344, ground: 4863016, hemi: 1.9, key: 1.7, keyPos: [30, 60, 70] });
+    const cyto = cytosol(Math.round(700 * q + 200), () => V((rand() - 0.5) * 140, (rand() - 0.5) * 70, (rand() - 0.5) * 90), 16767152, 0.3, 0.28, glow, { fade: [3, 10] });
+    cyto.userData.noPick = true;
+    G.add(cyto);
+    const S = 7;
+    const cutM = mitochondrion(4, 1, 3, { cut: true });
+    cutM.scale.setScalar(S);
+    G.add(cutM);
+    const whole = mitochondrion(4, 1, 8, {});
+    whole.scale.setScalar(S * 0.9);
+    whole.position.set(-30, 14, -26);
+    whole.rotation.set(0.2, 0.6, 0.15);
+    G.add(whole);
+    [[34, 18, -34, 1.2], [-44, -18, -30, -0.6], [40, -20, -20, 0.4]].forEach(([x, y, z, r], i) => {
+      const m = mitochondrion(3.2, 0.9, 11 + i, { detail: !low });
+      m.scale.setScalar(S * 0.7);
+      m.position.set(x, y, z);
+      m.rotation.set(0.3, r, 0.2);
+      G.add(m);
+    });
+    const myoG = new CylinderGeometry(2.4, 2.4, 160, 12, 1);
+    myoG.rotateZ(Math.PI / 2);
+    const myo = new InstancedMesh(myoG, bioMat({ color: 10107460, roughness: 0.65, mottle: 0.3, key: "mi-myo" }), 8);
+    myo.userData.pick = "myofibril (uses ATP to contract)";
+    const M = new Matrix4(), Q = new Quaternion(), P2 = V(), Sc = V(1, 1, 1);
+    for (let i = 0; i < 8; i++) {
+      M.compose(P2.set(0, -36 + i % 4 * 8, -52 + Math.floor(i / 4) * 9), Q.identity(), Sc.set(1, 1, 1));
+      myo.setMatrixAt(i, M);
+    }
+    G.add(myo);
+    const matrix = V(4, -1.5, 0);
+    const routes = {
+      glucose: curve([[-80, -6, 22], [-60, -4, 18], [-44, -3, 14]]),
+      // glucose arrives from the blood
+      pyruvate: curve([[-44, -3, 14], [-30, -2, 8], [-14, -1, 3], matrix.toArray()]),
+      // after glycolysis in the cytoplasm
+      o2: curve([[-30, 40, 14], [-14, 18, 8], [-2, 4, 2], matrix.toArray()]),
+      co2: curve([matrix.toArray(), [10, -6, 4], [24, -18, 10], [44, -36, 16]]),
+      water: curve([matrix.toArray(), [14, 4, 4], [30, 16, 10], [50, 30, 14]]),
+      atp: curve([[8, -3, 2], [14, -14, -8], [10, -28, -30], [2, -34, -46]])
+    };
+    const flows = {
+      glucose: flowAlong(routes.glucose, { types: [{ id: "glucose", n: low ? 4 : 7, size: 2.2 }], radius: 1.5, speed: 0.06, rand }),
+      pyruvate: flowAlong(routes.pyruvate, { types: [{ id: "pyruvate", n: low ? 8 : 14, size: 1.6 }], radius: 1.2, speed: 0.05, rand }),
+      o2: flowAlong(routes.o2, { types: [{ id: "o2", n: low ? 10 : 18, size: 1.8 }], radius: 2, speed: 0.05, rand }),
+      co2: flowAlong(routes.co2, { types: [{ id: "co2", n: low ? 10 : 18, size: 1.8 }], radius: 2, speed: 0.05, rand }),
+      water: flowAlong(routes.water, { types: [{ id: "water", n: low ? 10 : 18, size: 1.8 }], radius: 2, speed: 0.05, rand }),
+      atp: flowAlong(routes.atp, { types: [{ id: "atp", n: low ? 8 : 14, size: 1.6 }], radius: 2, speed: 0.05, rand })
+    };
+    Object.values(flows).forEach((f) => G.add(f.group));
+    const gly = new Mesh(new SphereGeometry(3.2, 20, 14), new MeshBasicMaterial({ color: 16769152, transparent: true, opacity: 0.25, depthWrite: false }));
+    gly.position.set(-44, -3, 14);
+    gly.userData.pick = "glycolysis (first stage, in the cytoplasm)";
+    G.add(gly);
+    const lab = (t2, p, o = {}) => {
+      const l = labelSprite(t2, { font: 22, bg: "rgba(10,20,30,0.68)", ...o });
+      l.position.copy(p);
+      G.add(l);
+      return l;
+    };
+    lab("glucose (from the blood)", V(-70, 2, 22));
+    lab("glycolysis \u2013 in the cytoplasm: glucose \u2192 2 pyruvate", V(-44, 4, 14));
+    lab("oxygen", V(-26, 44, 14));
+    lab("carbon dioxide \u2192 blood", V(44, -40, 16));
+    lab("water", V(50, 34, 14));
+    const atpL = lab("ATP \u2192 used for muscle contraction (enrichment)", V(4, -38, -46));
+    const eq = labelSprite("Aerobic respiration:  glucose + oxygen \u2192 carbon dioxide + water   (energy transferred)", { font: 26, bg: "rgba(30,20,8,0.82)" });
+    eq.position.set(0, 34, 0);
+    G.add(eq);
+    env2.updaters.push((dt) => {
+      Object.entries(flows).forEach(([k, f]) => {
+        f.group.visible = k !== "atp" || env2.params.atp;
+        if (f.group.visible) f.update(dt);
+      });
+      atpL.visible = env2.params.atp;
+    });
+    env2.vps = {
+      mi_outer: vp([-26, 24, 44], [-18, 6, -10]),
+      mi_cristae: vp([10, 22, 26], [2, -4, 0])
+    };
+    env2.anchors = {
+      outer: V(-30, 24, -22),
+      inner: V(6, 3, 5),
+      cristae: V(-4, -0.5, 5),
+      matrix: V(12, -2, 3),
+      ims: V(-24, 5, 2),
+      glycolysis: V(-44, 2, 14),
+      o2: V(-14, 18, 8),
+      co2: V(24, -18, 10),
+      water: V(30, 16, 10),
+      atp: V(12, -18, -10),
+      myofibril: V(20, -24, -48)
+    };
+    env2.hsRange = 120;
+    return env2;
+  }
+
+  // src/world/envs/molecules.js
+  var EL = { C: [4210752, 0.42], O: [14694970, 0.4], H: [15921906, 0.25] };
+  var mats = {};
+  var mat = (e, tint) => {
+    const k = e + (tint || "");
+    return mats[k] || (mats[k] = new MeshStandardMaterial({ color: tint || EL[e][0], roughness: 0.35, metalness: 0.05 }));
+  };
+  var bondMat = new MeshStandardMaterial({ color: 13619151, roughness: 0.5 });
+  var sphere = {};
+  function atomMesh(e, p, tint) {
+    const g = sphere[e] || (sphere[e] = new SphereGeometry(EL[e][1], 20, 14));
+    const m = new Mesh(g, mat(e, tint));
+    m.position.copy(p);
+    m.userData.el = e;
+    return m;
+  }
+  function bondMesh(a, b, order = 1) {
+    const g = new Group(), d = b.clone().sub(a), L = d.length(), dn = d.clone().normalize();
+    const side = Math.abs(dn.z) < 0.9 ? V(0, 0, 1).cross(dn).normalize() : V(1, 0, 0).cross(dn).normalize();
+    for (let k = 0; k < order; k++) {
+      const c = new Mesh(new CylinderGeometry(0.075, 0.075, L, 8), bondMat);
+      c.position.copy(a).add(b).multiplyScalar(0.5).addScaledVector(side, (k - (order - 1) / 2) * 0.2);
+      c.quaternion.setFromUnitVectors(V(0, 1, 0), dn);
+      g.add(c);
+    }
+    return g;
+  }
+  function molecule(atoms, bonds, pick) {
+    const g = new Group(), P2 = atoms.map((a) => V(a[1], a[2], a[3]));
+    atoms.forEach((a, i) => g.add(atomMesh(a[0], P2[i], a[4])));
+    bonds.forEach(([i, j, o = 1]) => g.add(bondMesh(P2[i], P2[j], o)));
+    g.traverse((o) => {
+      if (o.isMesh) o.userData.pick = pick;
+    });
+    g.userData.atoms = atoms.map((a) => a[0]);
+    return g;
+  }
+  function glucoseModel() {
+    const atoms = [], bonds = [];
+    const add = (e, p) => {
+      atoms.push([e, p.x, p.y, p.z]);
+      return atoms.length - 1;
+    };
+    const ring = [];
+    for (let k = 0; k < 6; k++) {
+      const a = k * Math.PI / 3, up = k % 2 ? -1 : 1;
+      ring.push({ p: V(Math.cos(a) * 1.45, Math.sin(a) * 1.45, 0.25 * up), a, up });
+    }
+    const idx = ring.map((r, k) => add(k === 5 ? "O" : "C", r.p));
+    for (let k = 0; k < 6; k++) bonds.push([idx[k], idx[(k + 1) % 6]]);
+    const eqDir = (r) => V(Math.cos(r.a), Math.sin(r.a), -0.33 * r.up).normalize();
+    for (let k = 0; k < 5; k++) {
+      const r = ring[k];
+      const h = add("H", r.p.clone().add(V(0, 0, 1 * r.up)));
+      bonds.push([idx[k], h]);
+      if (k < 4) {
+        const o = add("O", r.p.clone().addScaledVector(eqDir(r), 1.43));
+        bonds.push([idx[k], o]);
+        const hp = atoms[o];
+        const oh = add("H", V(hp[1], hp[2], hp[3]).add(V(-Math.sin(r.a) * 0.55, Math.cos(r.a) * 0.55, 0.75 * r.up)));
+        bonds.push([o, oh]);
+      } else {
+        const c6 = add("C", r.p.clone().addScaledVector(eqDir(r), 1.53));
+        bonds.push([idx[k], c6]);
+        const c6p = V(atoms[c6][1], atoms[c6][2], atoms[c6][3]), out = eqDir(r);
+        const o6 = add("O", c6p.clone().addScaledVector(out, 0.8).add(V(0, 0, 1.2)));
+        bonds.push([c6, o6]);
+        const o6p = V(atoms[o6][1], atoms[o6][2], atoms[o6][3]);
+        const h6 = add("H", o6p.clone().addScaledVector(out, 0.9).add(V(0, 0, 0.3)));
+        bonds.push([o6, h6]);
+        const perp = V(-Math.sin(r.a), Math.cos(r.a), 0);
+        const ha = add("H", c6p.clone().addScaledVector(perp, 0.9).add(V(0, 0, -0.5)));
+        const hb = add("H", c6p.clone().addScaledVector(perp, -0.9).add(V(0, 0, -0.5)));
+        bonds.push([c6, ha], [c6, hb]);
+      }
+    }
+    return { atoms, bonds };
+  }
+  var MODELS = {
+    glucose: glucoseModel,
+    o2: () => ({ atoms: [["O", -0.605, 0, 0], ["O", 0.605, 0, 0]], bonds: [[0, 1, 2]] }),
+    co2: () => ({ atoms: [["C", 0, 0, 0], ["O", 1.16, 0, 0], ["O", -1.16, 0, 0]], bonds: [[0, 1, 2], [0, 2, 2]] }),
+    water: () => {
+      const h = 104.5 / 2 * Math.PI / 180;
+      return { atoms: [["O", 0, 0, 0], ["H", 0.96 * Math.sin(h), -0.96 * Math.cos(h), 0], ["H", -0.96 * Math.sin(h), -0.96 * Math.cos(h), 0]], bonds: [[0, 1], [0, 2]] };
+    }
+  };
+  var NAMES = { glucose: "glucose (C\u2086H\u2081\u2082O\u2086)", o2: "oxygen (O\u2082)", co2: "carbon dioxide (CO\u2082)", water: "water (H\u2082O)" };
+  function buildMolecules(ctx) {
+    const env2 = makeEnv("molecules", { unitUm: null, radius: 60, fog: { color: 1448998, density: 0.012 }, params: { track: false } });
+    const G = env2.group;
+    addLights(G, { sky: 16054015, ground: 2763312, hemi: 1.4, key: 1.5, keyPos: [10, 20, 30] });
+    const all = [];
+    const place = (id, p, rot2 = [0, 0, 0], tint = null) => {
+      const m = MODELS[id]();
+      if (tint) m.atoms.forEach((a) => {
+        if (tint[a[0]]) a[4] = tint[a[0]];
+      });
+      const g = molecule(m.atoms, m.bonds, NAMES[id]);
+      g.position.copy(p);
+      g.rotation.set(...rot2);
+      G.add(g);
+      all.push({ g, id, w: 0.15 + Math.random() * 0.1 });
+      return g;
+    };
+    place("glucose", V(-15, 0, 0), [0.9, 0.3, 0]);
+    for (let i = 0; i < 6; i++) place("o2", V(-6.2 + i % 2 * 2.6, 3.6 - Math.floor(i / 2) * 3.6, 0), [0, 0, 0.6 * i]);
+    for (let i = 0; i < 6; i++) place("co2", V(5.2 + i % 2 * 3.4, 3.6 - Math.floor(i / 2) * 3.6, 0), [0, 0.5 * i, 0.3]);
+    for (let i = 0; i < 6; i++) place("water", V(12.8 + i % 2 * 2.6, 3.6 - Math.floor(i / 2) * 3.6, 0), [0, 0.6 * i, 0]);
+    G.add(arrow(V(-1.4, 0, 0), V(2.4, 0, 0), 16773280, 0.1));
+    const lab = (t2, x, y, o = {}) => {
+      const l = labelSprite(t2, { font: 24, bg: "rgba(10,20,30,0.72)", ...o });
+      l.position.set(x, y, 0);
+      G.add(l);
+      return l;
+    };
+    lab("1 glucose  C\u2086H\u2081\u2082O\u2086", -15, -4.6);
+    lab("+  6 oxygen  6 O\u2082", -4.9, -6.2);
+    lab("6 carbon dioxide  6 CO\u2082", 6.9, -6.2);
+    lab("+  6 water  6 H\u2082O", 14.1, -6.2);
+    const r = REACTIONS.aerobic, L = atomCount(r.react), R = atomCount(r.prod);
+    lab(`Atoms before \u2192 after:  C ${L.C} \u2192 ${R.C}   \xB7   H ${L.H} \u2192 ${R.H}   \xB7   O ${L.O} \u2192 ${R.O}   (balanced: atoms are rearranged, not made or destroyed)`, 0, -9, { font: 22, bg: "rgba(30,24,8,0.85)" });
+    lab("Energy is TRANSFERRED from glucose (not created) \u2013 some to the surroundings by heating", 0, 8.4, { font: 22 });
+    [["carbon", "#404040"], ["oxygen", "#e03a3a"], ["hydrogen", "#f2f2f2", "#202020"]].forEach(([t2, bg, c = "#ffffff"], i) => {
+      const l = labelSprite(t2, { bg, color: c, px: 0.03 });
+      l.position.set(-19 + i * 4.4, -11.5, 0);
+      l.center.set(0.5, 0.5);
+      G.add(l);
+    });
+    env2.updaters.push((dt) => {
+      all.forEach((m) => {
+        m.g.rotation.y += dt * m.w;
+      });
+    });
+    env2.vps = { mo_equation: vp([0, 0.5, 24], [0, -1, 0]) };
+    env2.anchors = { glucose: V(-15, 2.6, 1), o2: V(-4.9, 5.3, 1), co2: V(6.9, 5.3, 1), water: V(14.1, 5.3, 1), arrow: V(0.5, 1, 1), atoms: V(0, -8, 1) };
+    env2.hsRange = 60;
+    env2.models = MODELS;
+    return env2;
+  }
+
+  // src/world/envs/anaerobic.js
+  function reactionStream(G, { input, outputs, src, R, out, n, size, rand, period = 6 }) {
+    const mk = (id, count) => {
+      const m = new InstancedMesh(subGeo(id, size), subMat(id), count);
+      m.userData.pick = PICK[id] || id;
+      m.frustumCulled = false;
+      G.add(m);
+      return m;
+    };
+    const inM = mk(input, n), outM = outputs.map(([id, k]) => mk(id, n * k));
+    const rx = [];
+    for (let i = 0; i < n; i++) rx.push({ ph: i / n, s: src(rand), r: R.clone().add(V((rand() - 0.5) * 1.5, (rand() - 0.5) * 1.5, (rand() - 0.5) * 1.5)), e: outputs.map(([, k]) => Array.from({ length: k }, () => out(rand))), rot: rand() * 6 });
+    const M = new Matrix4(), Q = new Quaternion(), P2 = V(), S = V(), E = new Euler();
+    const ease = (t2) => t2 * t2 * (3 - 2 * t2);
+    return {
+      meshes: [inM, ...outM],
+      rate: 1,
+      update(dt) {
+        for (let i = 0; i < n; i++) {
+          const r = rx[i];
+          r.ph = (r.ph + dt * this.rate / period) % 1;
+          r.rot += dt;
+          Q.setFromEuler(E.set(r.rot, r.rot * 0.7, 0));
+          const t2 = r.ph;
+          if (t2 < 0.45) {
+            P2.copy(r.s).lerp(r.r, ease(t2 / 0.45));
+            S.setScalar(1);
+          } else S.setScalar(0);
+          M.compose(P2, Q, S);
+          inM.setMatrixAt(i, M);
+          outputs.forEach(([, k], j) => {
+            for (let q = 0; q < k; q++) {
+              if (t2 >= 0.5) {
+                const f = ease((t2 - 0.5) / 0.5);
+                P2.copy(r.r).lerp(r.e[j][q], f);
+                S.setScalar(t2 > 0.94 ? (1 - t2) / 0.06 : 1);
+              } else S.setScalar(0);
+              M.compose(P2, Q, S);
+              outM[j].setMatrixAt(i * k + q, M);
+            }
+          });
+        }
+        [inM, ...outM].forEach((m) => {
+          m.instanceMatrix.needsUpdate = true;
+        });
+      }
+    };
+  }
+  function buildAnaerobic(ctx) {
+    const { q, glow, low } = ctx, rand = rng(9);
+    const env2 = makeEnv("anaerobic", { unitUm: null, radius: 160, fog: { color: 1709586, density: 8e-3 }, params: { rate: "high" } });
+    const G = env2.group;
+    addLights(G, { sky: 16774374, ground: 3154968, hemi: 1.45, key: 1.5, keyPos: [20, 60, 60] });
+    const lab = (t2, p, o = {}) => {
+      const l = labelSprite(t2, { font: 22, bg: "rgba(10,20,30,0.72)", ...o });
+      l.position.copy(p);
+      G.add(l);
+      return l;
+    };
+    const MC = V(-45, 0, 0);
+    const cyto = cytosol(Math.round(500 * q + 150), () => V(MC.x + (rand() - 0.5) * 60, (rand() - 0.5) * 40, (rand() - 0.5) * 40), 16765120, 0.25, 0.25, glow, { fade: [3, 9] });
+    cyto.userData.noPick = true;
+    G.add(cyto);
+    const myoG = new CylinderGeometry(2.6, 2.6, 70, 12, 1);
+    myoG.rotateZ(Math.PI / 2);
+    const myo = new InstancedMesh(myoG, bioMat({ color: 11551824, roughness: 0.65, mottle: 0.3, key: "an-myo" }), 10);
+    myo.userData.pick = "myofibril (contracting hard)";
+    const M = new Matrix4(), Q = new Quaternion(), P2 = V(), S = V(1, 1, 1);
+    for (let i = 0; i < 10; i++) {
+      M.compose(P2.set(MC.x, -16 + i % 5 * 7, -16 - Math.floor(i / 5) * 7), Q.identity(), S.set(1, 1, 1));
+      myo.setMatrixAt(i, M);
+    }
+    G.add(myo);
+    [[-60, 10, -6], [-30, -12, -8]].forEach(([x, y, z], i) => {
+      const m = mitochondrion(3.5, 1, 20 + i, {});
+      m.scale.setScalar(4);
+      m.position.set(x, y, z);
+      m.rotation.set(0.2, 0.5 + i, 0.1);
+      G.add(m);
+    });
+    const musRx = reactionStream(G, { input: "glucose", outputs: [["lactic", 2]], src: (r) => V(MC.x - 26 + r() * 6, 10 + r() * 10, 4 + r() * 6), R: V(MC.x - 2, 1, 4), out: (r) => V(MC.x + 14 + r() * 14, -12 + r() * 20, r() * 10), n: low ? 5 : 8, size: 2.2, rand });
+    lab("Anaerobic respiration in MUSCLE (in the cytoplasm)", V(MC.x, 22, 4), { font: 24 });
+    lab("glucose  \u2192  lactic acid", V(MC.x, 17.5, 4), { font: 26, bg: "rgba(60,10,30,0.85)" });
+    lab("no carbon dioxide \xB7 much less energy per glucose", V(MC.x, -19, 6));
+    lab("aerobic respiration continues here too (mitochondria)", V(-30, -20, -8), { font: 18, bg: "rgba(10,20,30,0.55)" });
+    const YC = V(70, 0, 0);
+    const liquid = new Mesh(new BoxGeometry(64, 46, 40), new MeshStandardMaterial({ color: 15786144, transparent: true, opacity: 0.025, depthWrite: false, side: BackSide }));
+    liquid.position.copy(YC);
+    liquid.userData.pick = "sugar solution";
+    G.add(liquid);
+    const wallM = membraneMat(15259296, 0.38, 0.4, { key: "yeast-wall" }), vacM = bioMat({ color: 12572912, opacity: 0.55, roughness: 0.3, key: "yeast-vac" }), nucM = bioMat({ color: COL.nucleus, key: "yeast-nuc" });
+    const yeasts = [];
+    const yeast = (p, s, bud) => {
+      const g = new Group();
+      g.position.copy(p);
+      g.scale.setScalar(s);
+      const w = new Mesh(blobGeo(1, { seg: 26, amp: 0.04, seed: p.x, sx: 4, sy: 5, sz: 4 }), wallM);
+      w.userData.pick = "yeast cell (single-celled fungus)";
+      g.add(w);
+      const v2 = new Mesh(blobGeo(1.6, { seg: 16, seed: 3 }), vacM);
+      v2.position.set(0.6, 0.8, 0);
+      v2.userData.pick = "vacuole";
+      g.add(v2);
+      const n = new Mesh(new SphereGeometry(1, 14, 10), nucM);
+      n.position.set(-1.2, -1.2, 0.5);
+      n.userData.pick = "nucleus";
+      g.add(n);
+      if (bud) {
+        const b = new Mesh(blobGeo(1, { seg: 20, seed: 7, sx: 2.2, sy: 2.4, sz: 2.2 }), wallM);
+        b.position.set(2.2, 5.6, 0);
+        b.rotation.z = -0.4;
+        b.userData.pick = "bud (yeast reproduces by budding)";
+        g.add(b);
+      }
+      G.add(g);
+      yeasts.push(g);
+      return g;
+    };
+    const main = yeast(V(YC.x - 4, -2, 2), 1.6, true);
+    [[-19, 14, -12, 0.9, false], [17, 12, -10, 1, true], [15, -14, -6, 0.85, false], [-15, -16, -14, 0.8, true], [3, 18, -18, 0.75, false]].forEach(([x, y, z, s, b]) => yeast(V(YC.x + x, y, z), s, b));
+    const yR = main.position.clone().add(V(0, 0, 3));
+    const yRx = reactionStream(G, { input: "glucose", outputs: [["ethanol", 2], ["co2", 2]], src: (r) => V(YC.x - 28 + r() * 6, -6 + r() * 14, 6 + r() * 6), R: yR, out: (r) => V(YC.x + 10 + r() * 14, -8 + r() * 22, 4 + r() * 8), n: low ? 5 : 8, size: 2, rand });
+    const NB = low ? 18 : 36, bub = [];
+    const bubIM = new InstancedMesh(new SphereGeometry(1, 14, 10), new MeshStandardMaterial({ color: 16777215, emissive: 8425632, emissiveIntensity: 0.6, transparent: true, opacity: 0.4, roughness: 0.1, depthWrite: false }), NB);
+    bubIM.userData.pick = "bubble of carbon dioxide gas";
+    for (let i = 0; i < NB; i++) bub.push({ x: YC.x + 8 + rand() * 22, y: -22 + rand() * 44, z: rand() * 14 - 4, s: 0.4 + rand() * 1.2, v: 3 + rand() * 4 });
+    G.add(bubIM);
+    lab("FERMENTATION in YEAST (anaerobic)", V(YC.x, 22, 4), { font: 24 });
+    lab("glucose  \u2192  ethanol  +  carbon dioxide", V(YC.x, 17.5, 4), { font: 26, bg: "rgba(20,50,10,0.85)" });
+    lab("CO\u2082 makes bread rise \xB7 ethanol in brewing and wine-making", V(YC.x, -24, 6));
+    env2.updaters.push((dt) => {
+      const k = env2.params.rate === "low" ? 0.4 : 1;
+      musRx.rate = k;
+      yRx.rate = k;
+      musRx.update(dt);
+      yRx.update(dt);
+      for (let i = 0; i < NB; i++) {
+        const b = bub[i];
+        b.y += b.v * dt * k;
+        b.x += Math.sin(b.y * 0.3 + i) * dt * 0.5;
+        if (b.y > 22) {
+          b.y = -18 + rand() * 6;
+        }
+        M.compose(P2.set(b.x, b.y, b.z), Q.identity(), S.setScalar(b.s * (0.9 + 0.2 * Math.min(1, (b.y + 22) / 40))));
+        bubIM.setMatrixAt(i, M);
+      }
+      bubIM.instanceMatrix.needsUpdate = true;
+      yeasts.forEach((y, i) => {
+        y.rotation.y += dt * 0.05 * (i % 2 ? 1 : -1);
+      });
+    });
+    env2.vps = {
+      cy_muscle: vp([MC.x + 4, 3, 46], [MC.x, 0, 0]),
+      cy_yeast: vp([YC.x - 2, 3, 48], [YC.x, 0, 0])
+    };
+    env2.anchors = {
+      m_glucose: V(MC.x - 22, 15, 8),
+      m_lactic: V(MC.x + 20, -4, 8),
+      m_reaction: V(MC.x - 2, 4, 6),
+      m_mito: V(-30, -14, -4),
+      m_myo: V(MC.x + 20, -16, -14),
+      y_cell: main.position.clone().add(V(-5, 7, 4)),
+      y_bud: main.position.clone().add(V(4, 12, 2)),
+      y_ethanol: V(YC.x + 18, 6, 10),
+      y_co2: V(YC.x + 22, -2, 10),
+      y_bubbles: V(YC.x + 20, 14, 6),
+      y_glucose: V(YC.x - 22, 6, 10)
+    };
+    env2.hsRange = 140;
+    return env2;
+  }
+
+  // src/world/envs/lab.js
+  function screenTexture() {
+    const c = document.createElement("canvas");
+    c.width = 1024;
+    c.height = 640;
+    const t2 = new CanvasTexture(c);
+    t2.colorSpace = SRGBColorSpace;
+    t2.anisotropy = 4;
+    return { c, t: t2 };
+  }
+  function drawScreen({ c, t: t2 }, id, r, trace) {
+    const x = c.getContext("2d");
+    x.fillStyle = "#08131d";
+    x.fillRect(0, 0, 1024, 640);
+    x.fillStyle = "#ffd166";
+    x.font = 'bold 34px "Segoe UI", Arial, sans-serif';
+    x.fillText("SIMULATED DATA \xB7 fictional participant", 30, 52);
+    x.fillStyle = "#9fb4c6";
+    x.font = '30px "Segoe UI", Arial, sans-serif';
+    x.fillText("Stage: " + INTENSITIES[id].name, 30, 98);
+    const tile = (i, label, val, unit, col2) => {
+      const tx = 30 + i % 3 * 330, ty = 130 + Math.floor(i / 3) * 170;
+      x.fillStyle = "#11222f";
+      x.fillRect(tx, ty, 310, 150);
+      x.fillStyle = "#9fb4c6";
+      x.font = '26px "Segoe UI", Arial';
+      x.fillText(label, tx + 16, ty + 38);
+      x.fillStyle = col2;
+      x.font = 'bold 64px "Segoe UI", Arial';
+      x.fillText(val, tx + 16, ty + 108);
+      x.fillStyle = "#9fb4c6";
+      x.font = '24px "Segoe UI", Arial';
+      x.fillText(unit, tx + 16, ty + 138);
+    };
+    tile(0, "Heart rate", Math.round(r.hr), "beats per minute", "#ff6b6b");
+    tile(1, "Breathing rate", Math.round(r.br), "breaths per minute", "#4fc3f7");
+    tile(2, "Breath volume", r.tv.toFixed(1), "dm\xB3 per breath", "#4fc3f7");
+    tile(3, "Air breathed per minute", r.ve.toFixed(0), "dm\xB3 per minute", "#8ecae6");
+    tile(4, "Oxygen used", r.vo2.toFixed(2), "dm\xB3 per minute", "#90e0a0");
+    tile(5, "Blood lactic acid", r.lactate.toFixed(1), "mmol per dm\xB3", "#e05a8a");
+    x.fillStyle = "#9fb4c6";
+    x.font = '24px "Segoe UI", Arial';
+    x.fillText("Values from a model of a typical healthy adult \xB7 not real measurements \xB7 not for medical use", 30, 615);
+    t2.needsUpdate = true;
+  }
+  function buildLab(ctx) {
+    const { q } = ctx, rand = rng(4);
+    const env2 = makeEnv("lab", { unitUm: null, radius: 12, fog: { color: 1055268, density: 0.012 }, params: { intensity: "rest" } });
+    const G = env2.group;
+    G.add(new HemisphereLight(15660799, 6975608, 1.6));
+    const sun = new DirectionalLight(16774368, 1.3);
+    sun.position.set(-3, 7, 5);
+    G.add(sun);
+    const W = 5, D = 4, H = 3;
+    const ft = floorTexture(q >= 1 ? 512 : 256);
+    ft.repeat.set(W, D);
+    const floor = new Mesh(new PlaneGeometry(W * 2, D * 2), new MeshStandardMaterial({ map: ft, roughness: 0.8, color: 14214378 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.userData.noPick = true;
+    G.add(floor);
+    const wt = wallTexture();
+    wt.repeat.set(4, 1);
+    const wm = new MeshStandardMaterial({ map: wt, roughness: 0.9, color: 14674414, emissive: 3819090, emissiveIntensity: 0.4 });
+    [[0, H / 2, -D, 0, W * 2], [-W, H / 2, 0, Math.PI / 2, D * 2], [W, H / 2, 0, -Math.PI / 2, D * 2]].forEach(([x, y, z, r, w]) => {
+      const m = new Mesh(new PlaneGeometry(w, H), wm);
+      m.position.set(x, y, z);
+      m.rotation.y = r;
+      m.userData.noPick = true;
+      G.add(m);
+    });
+    const sign = new Mesh(new PlaneGeometry(2.8, 0.8), new MeshBasicMaterial({ map: signTexture("Exercise physiology lab", "School science lab \xB7 simulated data"), toneMapped: false }));
+    sign.position.set(0, 2.55, -D + 0.02);
+    sign.userData.noPick = true;
+    G.add(sign);
+    const metal = new MeshStandardMaterial({ color: 5925496, roughness: 0.4, metalness: 0.4 }), dark = new MeshStandardMaterial({ color: 2238510, roughness: 0.6 });
+    const bike = new Group();
+    bike.position.set(-0.6, 0, -1.2);
+    G.add(bike);
+    const bx = (w, h, d, m, p, r = [0, 0, 0]) => {
+      const o = new Mesh(new BoxGeometry(w, h, d), m);
+      o.position.set(...p);
+      o.rotation.set(...r);
+      bike.add(o);
+      return o;
+    };
+    bx(0.9, 0.06, 0.35, dark, [0, 0.03, 0]);
+    bx(0.06, 0.8, 0.06, metal, [-0.25, 0.45, 0], [0, 0, 0.25]);
+    bx(0.06, 0.95, 0.06, metal, [0.3, 0.5, 0], [0, 0, -0.2]);
+    bx(0.28, 0.06, 0.22, dark, [-0.33, 0.86, 0]);
+    bx(0.5, 0.04, 0.04, metal, [0.42, 1, 0], [0, 0, 0]);
+    bx(0.04, 0.04, 0.5, dark, [0.62, 1, 0]);
+    const fly = new Mesh(new CylinderGeometry(0.24, 0.24, 0.08, 32), metal);
+    fly.rotation.x = Math.PI / 2;
+    fly.position.set(0.2, 0.32, 0);
+    bike.add(fly);
+    const crank = new Group();
+    crank.position.set(-0.05, 0.36, 0);
+    bike.add(crank);
+    bike.traverse((o) => {
+      if (o.isMesh) o.userData.pick = "exercise bike (sets the workload)";
+    });
+    const skin = bioMat({ color: 13146232, roughness: 0.7, key: "lab-skin" }), shirt = new MeshStandardMaterial({ color: 3836522, roughness: 0.8 }), shorts = new MeshStandardMaterial({ color: 2767450, roughness: 0.8 });
+    const fig = new Group();
+    fig.position.set(-0.6, 0, -1.2);
+    G.add(fig);
+    const chest = new Mesh(new CapsuleGeometry(0.17, 0.42, 6, 14), shirt);
+    chest.position.set(-0.18, 1.28, 0);
+    chest.rotation.z = -0.55;
+    fig.add(chest);
+    const head = new Mesh(new SphereGeometry(0.12, 20, 14), skin);
+    head.position.set(0.08, 1.66, 0);
+    fig.add(head);
+    [-1, 1].forEach((sg) => {
+      const arm = new Mesh(new CapsuleGeometry(0.045, 0.48, 4, 8), skin);
+      arm.position.set(0.25, 1.24, sg * 0.18);
+      arm.rotation.z = -1;
+      fig.add(arm);
+    });
+    const legs = [-1, 1].map((sg) => {
+      const thigh = new Mesh(new CapsuleGeometry(0.07, 0.36, 4, 8), shorts);
+      const shin = new Mesh(new CapsuleGeometry(0.055, 0.36, 4, 8), skin);
+      fig.add(thigh, shin);
+      return { sg, thigh, shin };
+    });
+    const strap = new Mesh(new TorusGeometry(0.17, 0.015, 6, 24), new MeshStandardMaterial({ color: 1118481 }));
+    strap.rotation.set(Math.PI / 2, 0.55, 0);
+    strap.position.set(-0.12, 1.2, 0);
+    strap.userData.pick = "heart-rate chest strap";
+    fig.add(strap);
+    const mask = new Mesh(new CylinderGeometry(0.05, 0.06, 0.08, 14), new MeshStandardMaterial({ color: 2779816, roughness: 0.4 }));
+    mask.rotation.z = Math.PI / 2;
+    mask.position.set(0.22, 1.6, 0);
+    mask.userData.pick = "mouthpiece (measures breath volume and gases)";
+    fig.add(mask);
+    const hose = new Mesh(new TubeGeometry(new CatmullRomCurve3([V(0.26, 1.6, 0), V(0.6, 1.4, 0.3), V(1.1, 1.1, 0.6), V(1.5, 1, 0.4)].map((v2) => v2.add(V(-0.6, 0, -1.2)))), 40, 0.025, 8), new MeshStandardMaterial({ color: 9090264, roughness: 0.5 }));
+    hose.userData.pick = "tube to the gas analyser";
+    G.add(hose);
+    [chest, head, ...fig.children.filter((o) => o.geometry && o.geometry.type === "CapsuleGeometry" && o !== chest)].forEach((o) => {
+      if (!o.userData.pick) o.userData.pick = "participant (fictional volunteer)";
+    });
+    const trolley = new Group();
+    trolley.position.set(1.1, 0, -1.6);
+    G.add(trolley);
+    const tb = new Mesh(new BoxGeometry(0.6, 0.9, 0.45), new MeshStandardMaterial({ color: 15265522, roughness: 0.45 }));
+    tb.position.y = 0.45;
+    trolley.add(tb);
+    const scr = screenTexture();
+    const screen = new Mesh(new PlaneGeometry(1.15, 0.72), new MeshBasicMaterial({ map: scr.t, toneMapped: false }));
+    screen.position.set(0, 1.42, 0.05);
+    screen.rotation.y = -0.35;
+    trolley.add(screen);
+    const frame = new Mesh(new BoxGeometry(1.22, 0.79, 0.04), dark);
+    frame.position.set(0, 1.42, 0.02);
+    frame.rotation.y = -0.35;
+    trolley.add(frame);
+    const pole = new Mesh(new CylinderGeometry(0.03, 0.03, 0.5, 10), metal);
+    pole.position.set(0, 1, 0);
+    trolley.add(pole);
+    trolley.traverse((o) => {
+      if (o.isMesh) o.userData.pick = "monitor (simulated readings)";
+    });
+    const bench = new Mesh(new BoxGeometry(1.6, 0.06, 0.7), new MeshStandardMaterial({ color: 12099704, roughness: 0.7 }));
+    bench.position.set(-3.2, 0.9, -3.2);
+    bench.userData.pick = "lab bench";
+    G.add(bench);
+    let reading = labReading("rest");
+    const setIntensity = (id) => {
+      reading = labReading(id);
+      drawScreen(scr, id, reading, reading.series);
+      env2.reading = reading;
+    };
+    env2.onSet.intensity = setIntensity;
+    setIntensity("rest");
+    let t2 = 0, ph = 0;
+    env2.updaters.push((dt) => {
+      t2 += dt;
+      const id = env2.params.intensity, w = INTENSITIES[id].w;
+      const cad = w > 0 ? 0.9 + w * 0.8 : 0;
+      ph += dt * cad * Math.PI * 2;
+      crank.rotation.z = -ph;
+      legs.forEach(({ sg, thigh, shin }) => {
+        const a = ph + (sg > 0 ? Math.PI : 0), pedal = V(-0.05 + Math.cos(a) * 0.17, 0.36 + Math.sin(a) * 0.17, sg * 0.12), hip = V(-0.33, 0.95, sg * 0.1);
+        const knee = hip.clone().lerp(pedal, 0.5).add(V(0.22, 0.12, 0));
+        const place = (m, a2, b2) => {
+          m.position.copy(a2).lerp(b2, 0.5);
+          m.quaternion.setFromUnitVectors(V(0, 1, 0), b2.clone().sub(a2).normalize());
+        };
+        place(thigh, hip, knee);
+        place(shin, knee, pedal);
+      });
+      const br = reading.br / 60, tv = reading.tv;
+      chest.scale.set(1 + 0.03 * tv * Math.max(0, Math.sin(t2 * br * Math.PI * 2)), 1, 1 + 0.05 * tv * Math.max(0, Math.sin(t2 * br * Math.PI * 2)));
+    });
+    env2.onEnterVp = (id) => env2.set("intensity", id === "lab_bike" ? "vigorous" : id === "lab_recover" ? "recovery" : "rest");
+    env2.vps = {
+      lab_room: vp([2.6, 1.7, 2.4], [-0.2, 1.1, -1.4]),
+      lab_bike: vp([1.9, 1.5, 0.9], [0.2, 1.15, -1.5]),
+      lab_recover: vp([2.4, 1.6, 0.4], [0.9, 1.35, -1.6])
+    };
+    env2.anchors = { participant: V(-0.7, 1.95, -1.2), screen: V(1.1, 1.92, -1.5), bike: V(-0.6, 0.55, -0.9), mask: V(-0.3, 1.62, -1), strap: V(-0.75, 1.3, -1), legs: V(-0.75, 0.75, -0.9), bench: V(-3.2, 1.1, -3) };
+    env2.hsRange = 12;
+    return env2;
+  }
+
   // src/world/world.js
   var QUALITY = {
     high: { q: 1, pixelRatio: 1.5 },
@@ -33609,7 +34569,11 @@ void main() {
     alveoli: buildAlveoli,
     barrier: buildBarrier,
     circulation: buildCirculation,
-    muscle: buildMuscle
+    muscle: buildMuscle,
+    mito: buildMito,
+    molecules: buildMolecules,
+    anaerobic: buildAnaerobic,
+    lab: buildLab
   };
   var ENV_IDS = Object.keys(BUILDERS);
   var HS_RANGE = { torso: 30 };

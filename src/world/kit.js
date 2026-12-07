@@ -10,8 +10,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // hexagon, water = blue drop, lactic acid = pink diamond, ethanol = green cross, red blood cell = biconcave disc.
 // They are NOT molecular models: real structures are shown only in the molecules environment (ball-and-stick, CPK).
 
-export const PICK = { n2: 'nitrogen (symbol)', o2: 'oxygen (symbol)', co2: 'carbon dioxide (symbol)', glucose: 'glucose (symbol)', water: 'water (symbol)', lactic: 'lactic acid (symbol)', ethanol: 'ethanol (symbol)', rbc: 'red blood cell', dust: 'trapped dust particle' };
-const col = (id) => new THREE.Color(SUB[id] ? SUB[id].color : (id === 'rbc' ? '#c0283a' : id === 'n2' ? '#9aa3ad' : '#d8d0c0'));
+export const PICK = { n2: 'nitrogen (symbol)', o2: 'oxygen (symbol)', co2: 'carbon dioxide (symbol)', glucose: 'glucose (symbol)', water: 'water (symbol)', lactic: 'lactic acid (symbol)', ethanol: 'ethanol (symbol)', rbc: 'red blood cell', dust: 'trapped dust particle', pyruvate: 'pyruvate (symbol; enrichment)', atp: 'ATP (symbol; enrichment)' };
+const EXTRA_COL = { rbc: '#c0283a', n2: '#9aa3ad', pyruvate: '#f08a3a', atp: '#c8f060', dust: '#d8d0c0' };
+const col = (id) => new THREE.Color(SUB[id] ? SUB[id].color : (EXTRA_COL[id] || '#d8d0c0'));
 
 function plusGeo(s) {
   const a = new THREE.BoxGeometry(s * 1.6, s * 0.5, s * 0.5), b = new THREE.BoxGeometry(s * 0.5, s * 1.6, s * 0.5), c = new THREE.BoxGeometry(s * 0.5, s * 0.5, s * 1.0);
@@ -38,6 +39,8 @@ export function subGeo(id, s = 1) {
     case 'ethanol': return plusGeo(s * 0.5);
     case 'rbc': return redBloodCellGeo(s);
     case 'dust': return new THREE.IcosahedronGeometry(s * 0.5, 0);
+    case 'pyruvate': { const g = new THREE.CylinderGeometry(s * 0.5, s * 0.5, s * 0.25, 3); g.rotateX(Math.PI / 2); return g; } // triangle: "half a glucose"
+    case 'atp': { const g = beads(3, s * 0.22, s * 0.34); const c = new THREE.SphereGeometry(s * 0.36, 10, 8); c.translate(-s * 0.68, 0, 0); c.deleteAttribute('uv'); return mergeGeometries([g, c]); }
     default: return new THREE.SphereGeometry(s * 0.4, 8, 6);
   }
 }
