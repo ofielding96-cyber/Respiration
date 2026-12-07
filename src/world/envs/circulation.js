@@ -4,6 +4,7 @@ import { bioMat } from '../materials.js';
 import { V, blobGeo, redBloodCellGeo, rng } from '../parts.js';
 import { curve, varTubeGeo, vesselMat, organMat, subGeo, subMat, rbcColour, labelSprite, arrow } from '../kit.js';
 import { striationTexture, tiled } from '../textures.js';
+import { endotheliumTexture, flowingRBCs } from '../lib/blood.js';
 
 // The double circulation (ILLUSTRATIVE organ-level model, not to scale; 1 unit ≈ 1 cm). Seen from the front, so the
 // heart's LEFT side is on the viewer's RIGHT (+x). One closed route is followed by red blood cells:
@@ -91,7 +92,7 @@ export function buildCirculation(ctx) {
   const frames = route.computeFrenetFrames(400, true);
   // direction arrows along the vessels
   [0.03, 0.11, 0.2, 0.32, 0.45, 0.55, 0.65, 0.8, 0.9].forEach(u => { const a = route.getPointAt(u), b = route.getPointAt((u + 0.012) % 1); const ar = arrow(a.clone().add(V(0, 0, 1.4)), b.clone().add(V(0, 0, 1.4)), 0xfff0a0, 0.12); G.add(ar); });
-  const lab = (t, x, y, z = 3) => { const s = labelSprite(t, { font: 22, bg: 'rgba(10,20,30,0.7)' }); s.position.set(x, y, z); G.add(s); };
+  const lab = (t, x, y, z = 3) => { const s = labelSprite(t, { font: 22, bg: 'rgba(10,20,30,0.7)' }); s.position.set(x, y, z); s.material.depthTest = false; s.material.fog = false; s.renderOrder = 20; G.add(s); };
   lab('LUNGS', 0, 24); lab('HEART (front view: its left side is on your right)', 0, -10.5, 5); lab('LEG MUSCLE', 1, -39.5);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = V(), S = V(), T = V(), col = new THREE.Color(), E = new THREE.Euler();
   let beat = 0;
@@ -113,16 +114,51 @@ export function buildCirculation(ctx) {
     }
   });
   env.onEnterVp = (id) => env.set('show', id === 'c_right' ? 'co2' : 'o2');
+
+  // ---------------------------------------------------------------- V1.1: inside the vessels (after Bloodstream Expedition)
+  // The schematic route above stays as the overview (c_left and the route map); c_body and c_right are now seen from
+  // INSIDE an artery and the vena cava: endothelium-lined lumen, biconcave red cells tumbling in plasma, warm haze.
+  const endo = endotheliumTexture(512);
+  const interior = (ox, ptsL, r, sat0, satCol, pick, extra) => {
+    const c = curve(ptsL.map(p => [p[0] + ox, p[1], p[2]]));
+    const map = endo.clone(); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(Math.round(c.getLength() / (r * 1.6)), 3); map.needsUpdate = true;
+    const wallMat = bioMat({ color: satCol, map, roughness: 0.45, mottle: 0.2, rimStrength: 0.15, side: THREE.BackSide });
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(c, 160, r, 40, false), wallMat); tube.userData.pick = pick; G.add(tube);
+    // close both ends so the lumen fades into warm haze instead of open space
+    [0, 1].forEach(u => { const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 1.05, 32), new THREE.MeshBasicMaterial({ color: 0x4a1418, side: THREE.DoubleSide })); cap.position.copy(c.getPointAt(u)); cap.lookAt(cap.position.clone().add(c.getTangentAt(u))); G.add(cap); });
+    const fl = flowingRBCs(c, { n: low ? 100 : 210, r: r * 0.85, size: 0.55, speed: 0.008, sat: () => sat0, rand }); G.add(fl.mesh);
+    const glu = extra ? flowAlongLite(c, extra, r * 0.75) : null;
+    return { c, fl, glu };
+  };
+  // a few dissolved particles (glucose or carbon dioxide symbols) drifting with the plasma
+  const flowAlongLite = (c, id, rr) => {
+    const n = low ? 14 : 26, im = new THREE.InstancedMesh(subGeo(id, 0.32), subMat(id), n); im.frustumCulled = false; im.userData.pick = { glucose: 'glucose (dissolved in plasma)', co2: 'carbon dioxide (dissolved / as hydrogencarbonate in plasma)' }[id];
+    const ps = Array.from({ length: n }, (_, i) => ({ u: i / n, a: rand() * 6.28, r: Math.sqrt(rand()) * rr, s: rand() * 6 })); G.add(im);
+    return { update(dt) { ps.forEach((p, i) => { p.u = (p.u + dt * 0.01) % 1; p.s += dt; c.getPointAt(p.u, P); P.x += Math.cos(p.a) * p.r; P.z += Math.sin(p.a) * p.r; M.compose(P, Q.setFromEuler(E.set(p.s, p.s * 0.7, 0)), S.setScalar(1)); im.setMatrixAt(i, M); }); im.instanceMatrix.needsUpdate = true; } };
+  };
+  const OX = 300;
+  const art = interior(OX, [[0, 60, 0], [0.4, 40, -0.3], [0.5, 20, 0.5], [-0.5, 0, 0], [0.8, -20, -0.5], [0.3, -40, 0.4], [0, -60, 0]], 4.5, 0.98, 0xe0a0a0, 'artery wall (endothelium lining the lumen)', 'glucose');
+  const vc = interior(OX + 60, [[0, -60, 0], [-0.3, -40, 0.3], [0.6, -20, 0.4], [-0.4, 0, 0], [0.4, 20, -0.4], [-0.3, 40, 0.3], [0, 60, 0]], 6, 0.72, 0xc89098, 'vena cava wall (endothelium lining the lumen)', 'co2');
+  lab('Artery → muscle capillaries (away from the heart)', OX, 8, 0);
+  lab('Vena cava → right atrium → right ventricle → lungs', OX + 60, 14, 0);
+  env.updaters.push((dt) => { art.fl.update(dt); vc.fl.update(dt); art.glu.update(dt); vc.glu.update(dt); });
+  // haze: dark overview space for the schematic, warm red lumen haze inside the vessels
+  env.live = (cam, fog) => { const inside = cam.x > OX - 30; fog.color.setHex(inside ? 0x4a1418 : 0x10141c); fog.density = inside ? 0.05 : 0.007; };
+
   env.vps = {
-    c_left: vp([10, 5, 36], [0, 5, 0]),
-    c_body: vp([22, -16, 30], [2, -18, 0]),
-    c_right: vp([-18, 4, 26], [-4, 4, 0])
+    c_left: vp([10, 5, 36], [0, 5, 0])
   };
   env.anchors = {
     pv: route.getPointAt((U.PV + 0.005) % 1).add(V(0, 1.2, 1)), la: V(4.5, 5.4, 1.5), lv: V(4.4, -4.5, 2.6), aorta: route.getPointAt(U.AO).add(V(0, 1, 1)), dao: V(4.6, -12, -1),
     muscle: V(7, -27, 4), muscap: route.getPointAt((U.MUSCIN + 0.02) % 1).add(V(0, 0, 1.5)), vc: V(-5.8, -10, 0), ra: V(-5.6, 3.8, 1.5), rv: V(-4.4, -4.5, 2.6),
     pa: route.getPointAt((U.PA + 0.01) % 1).add(V(-1, 0.6, 1)), lungcap: route.getPointAt((U.LUNGIN + U.LUNGOUT) / 2).add(V(0, 0, 2)), septum: V(0.1, -0.6, 2.6)
   };
+  // V1.1 interiors (defined above) replace the old schematic close-ups for c_body / c_right
+  env.vps.c_body = vp([OX + 0.6, 30, 1.2], [OX, 0, -0.5]);
+  env.vps.c_right = vp([OX + 60.6, -30, 1.5], [OX + 60, 0, -0.5]);
+  env.anchors.dao = V(OX - 3.6, 12, 2);
+  env.anchors.vc = V(OX + 60 + 4.8, -12, 2.5);
+  env.anchors.pa = V(OX + 60 - 2, 22, -3);
   env.hsRange = 120;
   return env;
 }
