@@ -36,7 +36,7 @@ export function buildLab(ctx) {
   [[0, H / 2, -D, 0, W * 2], [-W, H / 2, 0, Math.PI / 2, D * 2], [W, H / 2, 0, -Math.PI / 2, D * 2]].forEach(([x, y, z, r, w]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wm); m.position.set(x, y, z); m.rotation.y = r; m.userData.noPick = true; G.add(m); });
   // V1.1: a pale ceiling with light panels (the room was open to a dark void above the walls)
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, D * 2), new THREE.MeshStandardMaterial({ color: 0xeef2f4, roughness: 0.95, emissive: 0x8a96a0, emissiveIntensity: 0.35 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; ceil.userData.noPick = true; G.add(ceil);
-  [-2.4, 0, 2.4].forEach(x => { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.6), new THREE.MeshBasicMaterial({ color: 0xfafcff })); p.rotation.x = Math.PI / 2; p.position.set(x, H - 0.01, -1); p.userData.noPick = true; G.add(p); });
+  [-2.4, 0, 2.4].forEach(x => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshBasicMaterial({ color: 0xe6ecf2 })); p.rotation.x = Math.PI / 2; p.position.set(x, H - 0.01, -1); p.userData.noPick = true; G.add(p); });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.8), new THREE.MeshBasicMaterial({ map: signTexture('Exercise physiology lab', 'School science lab · simulated data'), toneMapped: false })); sign.position.set(0, 2.55, -D + 0.02); sign.userData.noPick = true; G.add(sign);
   // ---------------------------------------------------------------- exercise bike
   const metal = new THREE.MeshStandardMaterial({ color: 0x5a6a78, roughness: 0.4, metalness: 0.4 }), dark = new THREE.MeshStandardMaterial({ color: 0x22282e, roughness: 0.6 });

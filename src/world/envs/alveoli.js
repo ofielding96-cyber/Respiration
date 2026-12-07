@@ -152,27 +152,58 @@ export function buildAlveoli(ctx) {
   ring.position.copy(markP); ring.lookAt(markP.clone().sub(out)); ring.userData.noPick = true; G.add(ring);
   const ringL = labelSprite('this piece of wall is magnified in the next views', { font: 20, bg: 'rgba(40,24,30,0.7)' }); ringL.position.copy(markP).addScaledVector(out, -1.2).addScaledVector(up2, 2.3); G.add(ringL);
 
-  // ---------------------------------------------------------------- magnified wall section (enrichment): type I + type II cells
+  // ---------------------------------------------------------------- magnified wall section (enrichment), V1.1: an organic septum
+  // A piece of the wall between two alveoli, cut across. The septum is one continuous curved sheet: type I cells cover both
+  // faces, capillaries run through the middle and bulge it (the thin side of each bulge is where exchange is fastest),
+  // interstitium fills the gaps. The cut face at the front shows the layers. Type II cells sit in the corners; a
+  // macrophage crawls on the surface. Not to scale beyond the stated magnification.
   const sec = new THREE.Group(); sec.position.set(0, -78, 0); G.add(sec);
   const k = 4, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = V(), S = V(1, 1, 1);
-  const t1M = bioMat({ color: 0xf2b8c0, roughness: 0.5, mottle: 0.2, key: 'alv-t1' }), t2M = bioMat({ color: 0xe6c0a0, roughness: 0.55, mottle: 0.3, key: 'alv-t2' });
-  const W = 46, D2 = 22;
-  [1, -1].forEach(sg => {
-    const sheet = new THREE.Mesh(new THREE.BoxGeometry(W, 0.12 * k, D2), t1M); sheet.position.y = sg * 1.05 * k; sheet.userData.pick = 'type I alveolar cell (very thin)'; sec.add(sheet);
-    const nuc = new THREE.Mesh(blobGeo(1.3, { seg: 14, sx: 1.6, sy: 0.45, sz: 1.2, seed: 2 + sg }), bioMat({ color: 0x8a5aa0, key: 'alv-n' })); nuc.position.set(-12 * sg, sg * 1.25 * k, -4); nuc.userData.pick = 'nucleus of a type I cell'; sec.add(nuc);
+  const W = 46, D2 = 22, rc = 0.42 * k;
+  const caps = [-15, -5, 5, 15].map((x, i) => ({ x, y: (i % 2 ? -1 : 1) * 0.32 * rc })); // alternate sides: thin side faces one alveolus
+  const mid = (x, z) => 0.7 * Math.sin(0.16 * x + 0.21 * z) + 0.35 * Math.sin(0.41 * x - 0.13 * z + 1.3);
+  const halfT = (x, side) => { let h = 0.32; caps.forEach(c => { const u = (x - c.x) / (rc * 1.35); if (Math.abs(u) < 1) h = Math.max(h, Math.sqrt(1 - u * u) * (rc + 0.32) + side * c.y); }); return h; };
+  const surf = (side, off = 0) => {
+    const g = new THREE.PlaneGeometry(W, D2, 180, 44); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, mid(x, z) + side * (halfT(x, side) + off)); }
+    if (side < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } }
+    g.computeVertexNormals(); return g;
+  };
+  const t1M = bioMat({ color: 0xf2b8c0, roughness: 0.5, mottle: 0.25, rimStrength: 0.25, key: 'alv-t1' }), t2M = bioMat({ color: 0xe6c0a0, roughness: 0.55, mottle: 0.3, opacity: 0.7, key: 'alv-t2' });
+  [1, -1].forEach(sg => { const m = new THREE.Mesh(surf(sg), t1M); m.userData.pick = 'type I alveolar cell (very thin)'; sec.add(m);
+    const f = new THREE.Mesh(surf(sg, 0.14), new THREE.MeshStandardMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.28, roughness: 0.2, depthWrite: false })); f.userData.pick = 'surfactant film (on the moist lining)'; sec.add(f); });
+  // the cut face (front edge, z = +D2/2): interstitium between the two sheets, with holes for the capillaries
+  const zf = D2 / 2, shape = new THREE.Shape(), NS = 160;
+  for (let i = 0; i <= NS; i++) { const x = -W / 2 + W * i / NS; const y = mid(x, zf) + halfT(x, 1); i ? shape.lineTo(x, y) : shape.moveTo(x, y); }
+  for (let i = NS; i >= 0; i--) { const x = -W / 2 + W * i / NS; shape.lineTo(x, mid(x, zf) - halfT(x, -1)); }
+  caps.forEach(c => { const hole = new THREE.Path(); hole.absarc(c.x, mid(c.x, zf) + c.y, rc, 0, Math.PI * 2, true); shape.holes.push(hole); });
+  const face = new THREE.Mesh(new THREE.ShapeGeometry(shape, 4), bioMat({ color: 0xead2d8, roughness: 0.8, mottle: 0.25, key: 'alv-int' })); face.position.z = zf + 0.02; face.userData.pick = 'interstitium (elastic fibres) between the two cell layers'; sec.add(face);
+  // thin type I rim on the cut face, so both cell layers read as separate from the interstitium
+  [1, -1].forEach(sg => { const pts = []; for (let i = 0; i <= NS; i++) { const x = -W / 2 + W * i / NS; pts.push(V(x, mid(x, zf) + sg * (halfT(x, sg) - 0.1), zf + 0.06)); }
+    const rim = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 200, 0.12, 5), bioMat({ color: 0xd0707e, roughness: 0.5, key: 'alv-t1rim' })); rim.userData.pick = 'type I alveolar cell (very thin)'; sec.add(rim); });
+  // capillaries running through the septum: endothelium tube, lumen, red cells
+  const endoM = bioMat({ color: 0xd88890, roughness: 0.5, side: THREE.DoubleSide, key: 'alv-endo' }), lumM = bioMat({ color: 0x8a2a34, roughness: 0.6, side: THREE.BackSide, key: 'alv-lum' });
+  const rbcG = redBloodCellGeo(0.34 * k, 24, 10), rbcM = new THREE.MeshStandardMaterial({ color: 0xc8222e, roughness: 0.55 });
+  caps.forEach((c, i) => {
+    const pts = []; for (let j = 0; j <= 12; j++) { const z = -D2 / 2 + D2 * j / 12; pts.push(V(c.x + 0.4 * Math.sin(z * 0.3 + i), mid(c.x, z) + c.y, z)); }
+    const cc = new THREE.CatmullRomCurve3(pts);
+    const wall = new THREE.Mesh(new THREE.TubeGeometry(cc, 40, rc, 24, false), endoM); wall.userData.pick = 'capillary (wall one cell thick)'; sec.add(wall);
+    const lum = new THREE.Mesh(new THREE.TubeGeometry(cc, 40, rc - 0.16, 24, false), lumM); lum.userData.pick = 'capillary (cut open)'; sec.add(lum);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rc - 0.08, 0.1, 6, 40), bioMat({ color: 0xb85a66, key: 'alv-endor' })); ring.position.copy(cc.getPointAt(1)); ring.userData.pick = 'endothelial cell (capillary wall)'; sec.add(ring);
+    const r = new THREE.Mesh(rbcG, rbcM); r.position.copy(cc.getPointAt(0.88)); r.rotation.set(0.3 * i, 0.5 + i, 0.2); r.userData.pick = 'red blood cell'; sec.add(r);
   });
-  const bmSlab = new THREE.Mesh(new THREE.BoxGeometry(W, 1.6 * k, D2), bioMat({ color: 0xead6dc, roughness: 0.75, opacity: 0.55, side: THREE.DoubleSide, key: 'alv-int' })); bmSlab.userData.pick = 'interstitium (elastic fibres)'; bmSlab.material.depthWrite = false; sec.add(bmSlab);
-  const capS = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * k, 0.42 * k, D2 + 0.2, 20, 1, true), bioMat({ color: 0xc84a56, roughness: 0.5, side: THREE.DoubleSide, opacity: 0.7, key: 'alv-capS' })); capS.rotation.x = Math.PI / 2; capS.position.set(6, 0, 0); capS.userData.pick = 'capillary (cut open)'; sec.add(capS);
-  const rS = new THREE.Mesh(redBloodCellGeo(0.36 * k, 24, 10), new THREE.MeshStandardMaterial({ color: 0xc8222e, roughness: 0.6 })); rS.position.set(6, 0, 3); rS.rotation.y = 0.4; rS.userData.pick = 'red blood cell'; sec.add(rS);
-  const t2 = new THREE.Group(); t2.position.set(-6, 1.05 * k + 0.24 * k * 3.5, 4);
-  const t2b = new THREE.Mesh(blobGeo(0.9 * k, { seg: 22, sx: 1.25, sy: 0.85, sz: 1.1, seed: 9, amp: 0.06 }), t2M); t2b.userData.pick = 'type II alveolar cell (makes surfactant)'; t2.add(t2b);
+  // type II cell in a corner between capillary bulges on the upper face, with lamellar bodies of surfactant
+  const t2x = 0, t2 = new THREE.Group(); t2.position.set(t2x, mid(t2x, 4) + halfT(t2x, 1) + 0.55 * k, 4);
+  const t2b = new THREE.Mesh(blobGeo(0.9 * k, { seg: 22, sx: 1.25, sy: 0.75, sz: 1.1, seed: 9, amp: 0.06 }), t2M); t2b.userData.pick = 'type II alveolar cell (makes surfactant)'; t2.add(t2b);
   const lbIM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 10, 8), bioMat({ color: 0xfff2b0, roughness: 0.4, key: 'alv-lb' }), 9); lbIM.userData.pick = 'lamellar bodies (stored surfactant)';
-  for (let i = 0; i < 9; i++) { M.compose(P.set((rand() - 0.5) * 4.5, (rand() - 0.2) * 2.2, (rand() - 0.5) * 3.5), Q.identity(), S.setScalar(0.8 + rand() * 0.6)); lbIM.setMatrixAt(i, M); } t2.add(lbIM); sec.add(t2);
-  const surf2 = new THREE.Mesh(new THREE.BoxGeometry(W, 0.08 * k, D2), new THREE.MeshStandardMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.45, roughness: 0.2 })); surf2.position.y = 1.05 * k + 0.12 * k; surf2.userData.pick = 'surfactant film (on the moist lining)'; sec.add(surf2);
-  const mac = new THREE.Mesh(blobGeo(1.8, { seg: 20, amp: 0.18, freq: 2, seed: 12 }), bioMat({ color: 0xd8d0e8, roughness: 0.5, key: 'alv-mac' })); mac.position.set(14, 1.05 * k + 1.9, -3); mac.userData.pick = 'alveolar macrophage (white blood cell)'; sec.add(mac);
-  const sl = labelSprite('The ringed piece of alveolar wall, in section  (magnified ×4 more)', { font: 24 }); sl.position.set(0, 12, 0); sec.add(sl);
-  const al1 = labelSprite('air in alveolus', { font: 20, bg: 'rgba(10,20,30,0.55)' }); al1.position.set(-18, 8, 6); sec.add(al1);
-  const al2 = labelSprite('air in next alveolus', { font: 20, bg: 'rgba(10,20,30,0.55)' }); al2.position.set(-18, -8, 6); sec.add(al2);
+  for (let i = 0; i < 9; i++) { { const th = rand() * 6.28, ph = Math.acos(2 * rand() - 1), rr = 0.62 * Math.cbrt(rand()); M.compose(P.set(Math.sin(ph) * Math.cos(th) * 4.5 * rr, Math.cos(ph) * 2.7 * rr, Math.sin(ph) * Math.sin(th) * 3.96 * rr), Q.identity(), S.setScalar(0.8 + rand() * 0.6)); }; lbIM.setMatrixAt(i, M); } t2.add(lbIM); sec.add(t2);
+  // nuclei of type I cells: flattened bulges on the thin sheet
+  [[-10, 1, -5], [10, -1, -4], [-20, 1, 3]].forEach(([x, sg, z], i) => { const n = new THREE.Mesh(blobGeo(1.3, { seg: 14, sx: 1.7, sy: 0.4, sz: 1.2, seed: 2 + i }), bioMat({ color: 0x9a6aa8, key: 'alv-n' })); n.position.set(x, mid(x, z) + sg * (halfT(x, sg) + 0.15), z); n.userData.pick = 'nucleus of a type I cell'; sec.add(n); });
+  const macx = 11, mac = new THREE.Mesh(blobGeo(1.8, { seg: 22, amp: 0.22, freq: 2.4, seed: 12, sy: 0.75 }), bioMat({ color: 0xd8d0e8, roughness: 0.5, key: 'alv-mac' }));
+  mac.position.set(macx, mid(macx, -3) + halfT(macx, 1) + 1.1, -3); mac.userData.pick = 'alveolar macrophage (white blood cell)'; sec.add(mac);
+  const sl = labelSprite('The ringed piece of alveolar wall, cut across  (magnified ×4 more)', { font: 24 }); sl.position.set(0, 10, 0); sec.add(sl);
+  const al1 = labelSprite('air in alveolus', { font: 20, bg: 'rgba(10,20,30,0.55)' }); al1.position.set(-6, 6.5, 9); sec.add(al1);
+  const al2 = labelSprite('air in next alveolus', { font: 20, bg: 'rgba(10,20,30,0.55)' }); al2.position.set(-6, -6.5, 9); sec.add(al2);
 
   // ---------------------------------------------------------------- animation
   env.updaters.push((dt) => { flows.forEach(f => f.update(dt)); o2.update(dt); co2.update(dt); n2.update(dt); });
@@ -195,7 +226,7 @@ export function buildAlveoli(ctx) {
     cluster: V(-6, 2.5, DUCT_R - 1.8), duct: V(X0 + 18, -DUCT_R + 1.6, 1.5), sac: V(X_END + 6, 0.8, 0), shared: sharedP,
     wall: markP.clone().addScaledVector(out, -0.6), moist: farWall.clone().addScaledVector(out, -1.4).addScaledVector(tang, -4).addScaledVector(up2, -2.5),
     capillary: netP.clone().addScaledVector(out, -0.7), rbc: rbcP.clone().addScaledVector(out, -0.6), air: cA.clone(),
-    type1: V(-14, -78 + 1.05 * k + 0.8, 8), type2: V(-6, -78 + 1.05 * k + 4.5, 8), macrophage: V(14, -78 + 1.05 * k + 4, -3), seccap: V(6, -78, 11)
+    type1: V(-10, -78 + mid(-10, 8) + halfT(-10, 1) + 0.9, 8), type2: V(t2x, -78 + t2.position.y + 3.2, 8), macrophage: V(macx, -78 + mac.position.y + 2.4, -3), seccap: V(caps[2].x, -78 + mid(caps[2].x, zf) + caps[2].y, zf + 1)
   };
   env.onSet.cut = () => {};
   env.hsRange = 120;

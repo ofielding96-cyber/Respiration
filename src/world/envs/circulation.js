@@ -5,6 +5,7 @@ import { V, blobGeo, redBloodCellGeo, rng } from '../parts.js';
 import { curve, varTubeGeo, vesselMat, organMat, subGeo, subMat, rbcColour, labelSprite, arrow } from '../kit.js';
 import { striationTexture, tiled } from '../textures.js';
 import { endotheliumTexture, flowingRBCs } from '../lib/blood.js';
+import { backdrop } from '../lib/lighting.js';
 
 // The double circulation (ILLUSTRATIVE organ-level model, not to scale; 1 unit ≈ 1 cm). Seen from the front, so the
 // heart's LEFT side is on the viewer's RIGHT (+x). One closed route is followed by red blood cells:
@@ -15,9 +16,10 @@ import { endotheliumTexture, flowingRBCs } from '../lib/blood.js';
 
 export function buildCirculation(ctx) {
   const { low } = ctx, rand = rng(12);
-  const env = makeEnv('circulation', { unitUm: null, radius: 120, fog: { color: 0x10141c, density: 0.007 }, params: { show: 'o2' } });
+  const env = makeEnv('circulation', { unitUm: null, radius: 120, fog: { color: 0x2c3440, density: 0.006 }, params: { show: 'o2' } });
   const G = env.group;
   addLights(G, { sky: 0xfff4f0, ground: 0x2a1c24, hemi: 1.3, key: 1.5, keyPos: [30, 50, 60] });
+  backdrop(G, { top: 0x56626f, mid: 0x343d49, bottom: 0x1c2229, glow: 0x6a5860, radius: 600 }); // V1.1: soft studio gradient behind the overview
   // ---------------------------------------------------------------- the route (one closed curve)
   const pts = [
     ['RV', [-2.2, -3.2, 1.6]], [null, [-1.2, 1.5, 2.4]], ['PA', [-0.6, 6.5, 1.8]], [null, [-4, 11, 1]], [null, [-9, 15, 0.5]],
@@ -143,7 +145,7 @@ export function buildCirculation(ctx) {
   lab('Vena cava → right atrium → right ventricle → lungs', OX + 60, 14, 0);
   env.updaters.push((dt) => { art.fl.update(dt); vc.fl.update(dt); art.glu.update(dt); vc.glu.update(dt); });
   // haze: dark overview space for the schematic, warm red lumen haze inside the vessels
-  env.live = (cam, fog) => { const inside = cam.x > OX - 30; fog.color.setHex(inside ? 0x4a1418 : 0x10141c); fog.density = inside ? 0.05 : 0.007; };
+  env.live = (cam, fog) => { const inside = cam.x > OX - 30; fog.color.setHex(inside ? 0x4a1418 : 0x2c3440); fog.density = inside ? 0.05 : 0.006; };
 
   env.vps = {
     c_left: vp([10, 5, 36], [0, 5, 0])
