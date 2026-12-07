@@ -68,7 +68,7 @@ export function buildAlveoli(ctx) {
   };
 
   // ---------------------------------------------------------------- coarse mesh of the whole acinus (chunked)
-  const h = low ? 0.8 : 0.64, fb = R + 1.6, fbIn = fb - 0.8;
+  const h = low ? 1.0 : 0.64, fb = R + 1.6, fbIn = fb - 0.8;
   const inFine = (x, y, z, m) => Math.abs(x - cA.x) < m && Math.abs(y - cA.y) < m && Math.abs(z - cA.z) < m;
   const coarse = meshField(solidAt, V(-104, -30, -30), V(X_END + 36, 30, 30), h, { chunk: low ? 40 : 48, keep: (x, y, z) => !inFine(x, y, z, fbIn), smooth: 1 });
   const wallM = alveolarWallMat();
@@ -116,7 +116,7 @@ export function buildAlveoli(ctx) {
     }
     if (path.length > 6) { paths.push(curve(path.map(j => nodes[j].c))); for (let q = 1; q < path.length; q++) used.add(Math.min(path[q], path[q - 1]) + '_' + Math.max(path[q], path[q - 1])); }
   });
-  const capR = 0.42, hf = low ? 0.3 : 0.235;
+  const capR = 0.42, hf = low ? 0.36 : 0.235;
   const fine = new SDFGrid(cA.clone().subScalar(fb), cA.clone().addScalar(fb), hf);
   fine.map((v, x, y, z) => solidAt(x, y, z));
   segs.forEach(([a, b]) => { if (!used.has(Math.min(a, b) + '_' + Math.max(a, b))) fine.roundCone(nodes[a].c, nodes[b].c, capR, capR, { k: 0.28 }); });
@@ -164,7 +164,7 @@ export function buildAlveoli(ctx) {
   const mid = (x, z) => 0.7 * Math.sin(0.16 * x + 0.21 * z) + 0.35 * Math.sin(0.41 * x - 0.13 * z + 1.3);
   const halfT = (x, side) => { let h = 0.32; caps.forEach(c => { const u = (x - c.x) / (rc * 1.35); if (Math.abs(u) < 1) h = Math.max(h, Math.sqrt(1 - u * u) * (rc + 0.32) + side * c.y); }); return h; };
   const surf = (side, off = 0) => {
-    const g = new THREE.PlaneGeometry(W, D2, 180, 44); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
+    const g = new THREE.PlaneGeometry(W, D2, low ? 90 : 180, low ? 22 : 44); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, mid(x, z) + side * (halfT(x, side) + off)); }
     if (side < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } }
     g.computeVertexNormals(); return g;
