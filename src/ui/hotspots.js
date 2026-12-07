@@ -95,7 +95,9 @@ export class HotspotLayer {
       if (x < safe.x0 || x > safe.x1 || y < safe.y0 || y > safe.y1) return this.hide(it);
       if (blocked.some(r => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1)) return this.hide(it);
       const sd = Math.hypot(x - W / 2, y - H / 2);
-      cands.push({ it, x, y, dist, found, sd, pr: dist / range * 60 + (found ? 8 : 0) + sd * 0.004 });
+      // a focused marker, or the one whose card has just closed, wins any overlap so keyboard focus never vanishes
+      const keep = it.btn === document.activeElement || (this.prefer && this.prefer.id === it.def.id && time < this.prefer.until);
+      cands.push({ it, x, y, dist, found, sd, pr: dist / range * 60 + (found ? 8 : 0) + sd * 0.004 - (keep ? 1e6 : 0) });
     });
     cands.sort((a, b) => a.pr - b.pr);
     let best = null, bestD = Infinity;

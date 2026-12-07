@@ -105,7 +105,7 @@ export const HOTSPOT_CLASS = {
   h_cy_uses: S('4.4.2.1', [['core', 'Fermentation in yeast is used to make bread and alcoholic drinks']], true),
   // 8. lab
   h_lab_rest: S('4.4.2.1', [['core', 'Respiration occurs continuously in living cells']], true),
-  h_lab_model: S('WS 1.2', [['support', 'Models and simulated data; variation between individuals (WS 1.2, 3.5)']]),
+  h_lab_model: S('4.4.2.2 WS 1.2', [['support', 'Models and simulated data; variation between individuals (WS 1.2, 3.5)']]),
   h_lab_hr: S('4.4.2.2', [['core', 'During exercise the heart rate increases to supply the muscles with more oxygenated blood']], true),
   h_lab_breath: S('4.4.2.2', [['core', 'During exercise breathing rate and breath volume increase']], true),
   h_lab_anaer: S('4.4.2.2', [['core', 'If insufficient oxygen is supplied, anaerobic respiration takes place in muscles']], true),

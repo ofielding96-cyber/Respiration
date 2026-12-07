@@ -446,6 +446,8 @@ export class App {
 
   // ---------- hotspot card ----------
   openCard(def) {
+    const opener = document.activeElement;
+    this._cardOpener = opener && opener !== document.body && opener.id !== 'scene' ? { el: opener, label: opener.getAttribute('aria-label'), id: def.id } : null;
     this.nav.exitLock();
     const card = document.getElementById('card');
     if (this.store.discover(def.id)) toast(`New discovery: ${def.title}`, 'info', 2500);
@@ -478,7 +480,21 @@ export class App {
     card.querySelector('#card-title').focus();
     if (this.settings.get('autoNarrate') && this.audio.speechOK) listen.click();
   }
-  closeCard() { const c = document.getElementById('card'); if (c.hidden) return; c.hidden = true; this.cardDef = null; this.audio.stopSpeech(); this.renderer.domElement.focus(); }
+  closeCard() { const c = document.getElementById('card'); if (c.hidden) return; c.hidden = true; this.cardDef = null; this.audio.stopSpeech();
+    // Return focus to whatever opened the card (hotspot buttons are rebuilt on discovery, so find the new one by its label).
+    const o = this._cardOpener; this._cardOpener = null;
+    // A hotspot under the card is hidden until the layer next updates, so try for a few frames.
+    this.renderer.domElement.focus();
+    if (!o) return;
+    this.hotspots.prefer = { id: o.id, until: (this._lastTime ?? 0) + 2 };
+    const find = () => { const el = o.el.isConnected ? o.el : o.label ? [...document.querySelectorAll('[aria-label]')].find(x => x.getAttribute('aria-label') === o.label) : null; return el && !el.closest('#card') ? el : null; };
+    let tries = 0;
+    const attempt = () => {
+      if (document.activeElement !== this.renderer.domElement || !c.hidden) return; // the user has moved on
+      const el = find(); if (el && !el.closest('[hidden]')) { el.focus(); return; }
+      if (++tries < 20) requestAnimationFrame(attempt);
+    };
+    attempt(); }
 
   // ---------- modals ----------
   openMap() {
@@ -651,6 +667,7 @@ export class App {
 
   // ---------- frame ----------
   frame(dt, time) {
+    this._lastTime = time;
     this.nav.update(dt);
     const bs = Number(this.settings.get('bioSpeed')) || 1;
     this._bioT = (this._bioT ?? time) + dt * bs;

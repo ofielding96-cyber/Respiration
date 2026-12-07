@@ -388,7 +388,6 @@ body.bio-paused #btn-pause { border-color: var(--warn); color: var(--warn); }
 .bench svg { width: 100%; max-width: 440px; height: auto; background: #0b141d; border: 1px solid var(--line); border-radius: 10px; display: block; }
 .bench .tk { fill: #c9d6e2; font-size: 11px; font-family: var(--font); } .bench .tk.strong { font-weight: 700; fill: #fff; }
 .timer { font-variant-numeric: tabular-nums; font-size: 1.2rem; font-weight: 700; padding: 2px 10px; background: #071017; border: 1px solid var(--line); border-radius: 8px; }
-.safety { background: #2b2111; border: 1px solid #6b5020; border-radius: 8px; padding: 6px 9px; }
 .diagram { width: 100%; height: auto; display: block; }
 
 /* anatomy view */
@@ -398,7 +397,6 @@ body.bio-paused #btn-pause { border-color: var(--warn); color: var(--warn); }
 .leader { stroke: #9fb3c8; stroke-width: 1; } .leader.acc { stroke: #8fb98f; stroke-dasharray: 3 2; } .leader.here { stroke: var(--accent); }
 
 /* intro meal + vocab */
-.meal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
 .wp { color: var(--accent); margin-top: 2px; }
 .obs-card .own-box textarea { width: 100%; }
 .link-check { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
@@ -531,19 +529,17 @@ html.high-contrast .muted, html.high-contrast .small.muted { color: #e4ecf3; }
 
 /* modals for tools */
 .modal.xwide { width: min(1240px, 100%); }
-.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
 .seg.vertical { flex-direction: column; }
 .seg.vertical button { text-align: left; border-bottom: 1px solid var(--line); }
 .seg button[aria-checked="true"] { background: #0f3b3a; color: #fff; box-shadow: inset 3px 0 0 var(--accent); }
 .feedback.good { color: var(--good); } .feedback.bad { color: var(--warn); }
 
 /* charts (simulator, investigations) – one y axis per chart; text in text colours */
-.sim-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 10px; }
-.sim-chart svg, .linechart, .dl-chart svg { width: 100%; height: auto; background: #0a121b; border: 1px solid var(--line); border-radius: 8px; }
+.linechart { width: 100%; height: auto; background: #0a121b; border: 1px solid var(--line); border-radius: 8px; }
 .linechart .ch-title { fill: #e4edf5; font-size: 13px; font-weight: 600; }
 .linechart .ch-grid, .ladder .ch-grid { stroke: #ffffff; stroke-opacity: .1; }
 .linechart .ch-axis { stroke: #8ea2b5; }
-.linechart .ch-tick, .ladder .ch-tick, .osmo-cell .ch-tick { fill: #b9c8d6; font-size: 11px; }
+.linechart .ch-tick, .ladder .ch-tick { fill: #b9c8d6; font-size: 11px; }
 .linechart .ch-lbl { fill: #c9d6e2; font-size: 11.5px; }
 .linechart .ch-leg { fill: #dfe8f0; font-size: 11.5px; }
 .linechart .ch-band { fill: #7ee0a1; fill-opacity: .1; }
@@ -551,38 +547,15 @@ html.high-contrast .muted, html.high-contrast .small.muted { color: #e4ecf3; }
 .linechart .ch-cursor { stroke: #fff; stroke-opacity: .5; stroke-dasharray: 3 3; }
 .linechart .ch-hit { cursor: help; }
 .barchart { color: #dfe8f0; }
-.sim-readout { background: #10283a; border-radius: 8px; padding: 6px 10px; margin: 8px 0; }
-.sim-note { background: #12302f; border-left: 3px solid var(--accent); padding: 6px 10px; border-radius: 4px; }
 .ladder .ladder-bar { stroke: #338ced; stroke-width: 2; }
 .ladder .ladder-dot { fill: #338ced; stroke: #0a121b; stroke-width: 2; }
 
 /* water balance board */
-.wb-board { display: grid; grid-template-columns: 1fr 1fr 90px; gap: 14px; align-items: start; margin: 10px 0; }
-.wb-col h4 { margin: 0 0 6px; }
-.wb-row { display: grid; grid-template-columns: 150px 1fr 64px; gap: 6px; align-items: center; font-size: .82rem; margin-bottom: 4px; }
-.wb-note { grid-column: 1 / -1; margin-top: -2px; }
-.wb-track { height: 12px; background: #1a2836; border-radius: 6px; overflow: hidden; border: 1px solid #2f4456; }
-.wb-fill { display: block; height: 100%; }
-.wb-fill.gain { background: #338ced; } .wb-fill.loss { background: repeating-linear-gradient(45deg, #e76624 0 4px, #a8481a 4px 8px); } .wb-fill.urine { background: #d28e05; }
-.wb-total { font-weight: 700; margin: 6px 0 0; }
-.wb-scale { height: 90px; position: relative; }
-.wb-scale .beam { position: absolute; left: 5px; right: 5px; top: 40px; height: 6px; background: #c9d6e2; border-radius: 3px; transition: transform .3s; }
-.wb-scale::after { content: ''; position: absolute; left: calc(50% - 10px); top: 46px; border: 10px solid transparent; border-bottom: 22px solid #8ea2b5; }
-.wb-scale.level .beam { background: var(--good); }
-@media (max-width: 760px) { .wb-board { grid-template-columns: 1fr; } }
 
 /* osmosis cells */
-.oc-view { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; }
-.osmo-cell { width: 100%; height: auto; background: #0a121b; border-radius: 8px; }
 
 /* data lab, treatment, investigations */
-.dl-task { margin-bottom: 12px; }
-.dl-inputs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
-.dl-inputs input, .data input.text-in { width: 90px; }
-.tr-sort { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; margin: 8px 0; }
-.tr-card { display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
-.tr-card.ok { border-color: var(--good); } .tr-card.bad { border-color: var(--bad); border-style: dashed; }
-.tr-why { background: #10283a; padding: 6px 8px; border-radius: 6px; }
+.data input.text-in { width: 90px; }
 .inv section { margin-bottom: 10px; }
 .inv h3 { margin: 6px 0 4px; font-size: 1rem; }
 .inv-badge { background: #2a2140; border: 1px solid #6a58a8; border-radius: 8px; padding: 6px 10px; }
@@ -591,9 +564,9 @@ html.high-contrast .muted, html.high-contrast .small.muted { color: #e4ecf3; }
 .optional-q { opacity: .8; }
 .card-sec.deep summary { color: var(--accent-2); }
 html.high-contrast #tracker { background: #000; border-color: #fff; }
-html.high-contrast .linechart, html.high-contrast .sim-chart svg { background: #000; border-color: #fff; }
+html.high-contrast .linechart { background: #000; border-color: #fff; }
 @media print { #tracker, #cinematic { display: none !important; } }
-.dl-chart svg, .inv .barchart, .modal .barchart { max-width: 600px; display: block; }
+.inv .barchart, .modal .barchart { max-width: 600px; display: block; }
 
 /* ============================== Layout (V1.1) ==============================
    One predictable structure:
@@ -661,7 +634,6 @@ html.high-contrast .panel { background: #000; border-color: #fff; }
 
 /* ---------- substance tracker (V1.1): compact bars + expandable detail ---------- */
 .tr-stage { margin: 2px 0 4px; line-height: 1.3; }
-.tr-path { color: var(--muted); font-size: .74rem; }
 .tr-denom { color: var(--muted); margin: 2px 0 4px; font-size: .7rem; line-height: 1.3; }
 .tr-bars { display: grid; gap: 3px; }
 .tr-bar-row { display: grid; grid-template-columns: 74px 1fr 42px; align-items: center; gap: 6px; }
@@ -669,10 +641,6 @@ html.high-contrast .panel { background: #000; border-color: #fff; }
 .tr-track { height: 10px; border-radius: 5px; background: #1c2c3b; border: 1px solid #2b4154; overflow: hidden; }
 .tr-fill { display: block; height: 100%; border-radius: 4px; transition: width .5s; }
 .tr-pct { text-align: right; font-variant-numeric: tabular-nums; font-size: .76rem; }
-.tr-none { color: var(--muted); margin: 2px 0; }
-.tr-kept { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 5px 0 2px; padding-top: 4px; border-top: 1px solid #23364a; }
-.tr-kept-t { color: var(--muted); }
-.tr-kept-item strong { font-variant-numeric: tabular-nums; }
 .tr-insight { margin: 5px 0 4px; line-height: 1.35; }
 .tr-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
 .tr-foot .btn { min-height: 30px; padding: 3px 10px; font-size: .76rem; }

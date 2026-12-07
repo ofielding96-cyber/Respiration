@@ -82,15 +82,15 @@ export function buildMolecules(ctx) {
   for (let i = 0; i < 6; i++) place('water', V(12.8 + (i % 2) * 2.6, 3.6 - Math.floor(i / 2) * 3.6, 0), [0, 0.6 * i, 0]);
   G.add(arrow(V(-1.4, 0, 0), V(2.4, 0, 0), 0xfff0a0, 0.1));
   const lab = (t, x, y, o = {}) => { const l = labelSprite(t, { font: 24, bg: 'rgba(10,20,30,0.72)', ...o }); l.position.set(x, y, 0); G.add(l); return l; };
-  lab('1 glucose  C₆H₁₂O₆', -15, -4.6); lab('+  6 oxygen  6 O₂', -4.9, -6.2); lab('6 carbon dioxide  6 CO₂', 6.9, -6.2); lab('+  6 water  6 H₂O', 14.1, -6.2);
+  lab('1 glucose  C₆H₁₂O₆', -15, -4.6); lab('+  oxygen  6 O₂', -4.9, -6.2); lab('carbon dioxide  6 CO₂', 6.6, -6.2); lab('+  water  6 H₂O', 14.8, -6.2);
   const r = REACTIONS.aerobic, L = atomCount(r.react), R = atomCount(r.prod);
   lab(`Atoms before → after:  C ${L.C} → ${R.C}   ·   H ${L.H} → ${R.H}   ·   O ${L.O} → ${R.O}   (balanced: atoms are rearranged, not made or destroyed)`, 0, -9, { font: 22, bg: 'rgba(30,24,8,0.85)' });
   lab('Energy is TRANSFERRED from glucose (not created) – some to the surroundings by heating', 0, 8.4, { font: 22 });
   // CPK legend
   [['carbon', '#404040'], ['oxygen', '#e03a3a'], ['hydrogen', '#f2f2f2', '#202020']].forEach(([t, bg, c = '#ffffff'], i) => { const l = labelSprite(t, { bg, color: c, px: 0.03 }); l.position.set(-19 + i * 4.4, -11.5, 0); l.center.set(0.5, 0.5); G.add(l); });
   env.updaters.push((dt) => { all.forEach(m => { m.g.rotation.y += dt * m.w; }); });
-  env.vps = { mo_equation: vp([0, 0.5, 24], [0, -1, 0]) };
-  env.anchors = { glucose: V(-15, 2.6, 1), o2: V(-4.9, 5.3, 1), co2: V(6.9, 5.3, 1), water: V(14.1, 5.3, 1), arrow: V(0.5, 1, 1), atoms: V(0, -8, 1) };
+  env.vps = { mo_equation: vp([0, 0.2, 33], [0, -1.2, 0]) };
+  env.anchors = { glucose: V(-15, 2.6, 1), o2: V(-4.9, 5.3, 1), co2: V(6.9, 5.3, 1), water: V(14.1, 5.3, 1), arrow: V(0.5, 1, 1), atoms: V(0, -10.6, 1) };
   env.hsRange = 60;
   env.models = MODELS;
   return env;

@@ -37,7 +37,7 @@ export class EnvControls {
       sel.addEventListener('change', () => setParticleFocus(sel.value || null));
       body.prepend(h('label', { class: 'ec-row ec-iso small' }, h('span', { class: 'ec-lbl' }, 'Highlight'), sel));
     }
-    // V1.1: the blood ⇄ filtrate switch is in the navigation bar and the checkpoint panel; it is no longer repeated here
+    // the O₂ ⇄ CO₂ switch is in the navigation bar and the checkpoint panel; it is not repeated here
     el.hidden = !body.childNodes.length;
   }
   update() { if (this.live) this.live(); }

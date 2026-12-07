@@ -109,6 +109,9 @@ export const VOCAB = {
 };
 
 export const SYL = {
+  'breathing': 'breath·ing', 'bronchus': 'bron·chus', 'cartilage': 'car·ti·lage', 'epiglottis': 'ep·i·glot·tis', 'glycogen': 'gly·co·gen', 'hydrogencarbonate': 'hy·dro·gen·car·bon·ate',
+  'macrophage': 'mac·ro·phage', 'molecule': 'mol·e·cule', 'myofibril': 'my·o·fi·bril', 'nitrogen': 'ni·tro·gen', 'oxygenated': 'ox·y·gen·at·ed', 'oxyhaemoglobin': 'ox·y·hae·mo·glo·bin',
+  'pathogen': 'path·o·gen', 'phagocytosis': 'phag·o·cy·to·sis', 'pressure': 'pres·sure', 'pyruvate': 'py·ru·vate', 'ventricle': 'ven·tri·cle',
   'alveoli': 'al·ve·o·li', 'alveolus': 'al·ve·o·lus', 'bronchi': 'bron·chi', 'bronchiole': 'bron·chi·ole', 'trachea': 'tra·che·a', 'diaphragm': 'di·a·phragm',
   'intercostal muscles': 'in·ter·cos·tal mus·cles', 'diffusion': 'dif·fu·sion', 'haemoglobin': 'hae·mo·glo·bin', 'mitochondria': 'mi·to·chon·dri·a', 'respiration': 'res·pi·ra·tion',
   'aerobic respiration': 'aer·o·bic res·pi·ra·tion', 'anaerobic respiration': 'an·aer·o·bic res·pi·ra·tion', 'fermentation': 'fer·men·ta·tion', 'ventilation': 'ven·ti·la·tion',

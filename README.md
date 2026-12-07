@@ -1,53 +1,87 @@
-# Renal Expedition: Journey Through the Nephron
+# Respiratory Expedition: From Breath to ATP
 
-**From Blood to Urine.** This is an immersive 3D virtual biology expedition through the urinary system, the kidney and the nephron, for GCSE Biology. It is the fourth app in the *Biology Expeditions* series, after Bloodstream, Digestive and Cellular.
+**Follow a breath. Explore the lungs. Discover how cells transfer energy.**
 
-It covers **AQA GCSE Biology (8461) section 4.5.3.3, Maintaining water and nitrogen balance in the body** (Separate Biology), including all Higher Tier content.
+This is an immersive 3D virtual biology expedition. It follows a breath of air from the atmosphere, through the airways and alveoli, across the air–blood barrier, round the double circulation to a working muscle, and into a mitochondrion, where aerobic respiration transfers energy. It is the fifth app in the *Biology Expeditions* series, after Bloodstream, Digestive, Cellular and Renal.
 
-* Runs entirely in the browser: HTML, CSS, JavaScript and Three.js/WebGL.
-* No backend, no accounts, no paid APIs.
-* Progress is saved in the browser's localStorage under `renalExpedition.*`.
-* Deployable as-is on GitHub Pages (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+It is written for **AQA GCSE Biology (8461)** and is relevant to both Biology and Combined Science. It covers:
+
+* 4.1.3.1 Diffusion: surface area to volume ratio and exchange surfaces.
+* 4.2.2.2 The heart and blood vessels: the lungs, alveoli and double circulation.
+* 4.2.2.3 Blood: red blood cells and plasma.
+* 4.4.2.1 Aerobic and anaerobic respiration.
+* 4.4.2.2 Response to exercise, including Higher Tier oxygen debt.
+* Links to 4.1.1.2 (mitochondria), 4.2.2.6 and 4.3.1.6 (smoking).
+
+A **KS3 pathway** covers the breathing mechanism and the bell-jar model. **Advanced exploration** goes beyond GCSE: partial pressures, haemoglobin saturation and lung volumes.
+
+* Runs entirely in the browser: HTML, CSS, JavaScript and Three.js/WebGL, bundled with esbuild.
+* No backend, no accounts, no paid APIs, no external downloads at run time.
+* Progress is saved in the browser's localStorage under `respiratoryExpedition.*`.
+* Deployable as-is on GitHub Pages, using relative paths only (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+* Falls back to a clear message if WebGL is unavailable; `?quality=low` gives a lighter scene.
 
 ## What pupils do
 
-* **The route.** 31 stops across 8 checkpoints:
-  1. whole body and liver;
-  2. inside the kidney;
-  3. filtration;
-  4. selective reabsorption;
-  5. loop and tubules;
-  6. ADH and water balance;
-  7. urine formation;
-  8. kidney failure and treatment.
-* **The journey.** It runs from the room-scale clinic and the whole body down to molecules, with a scale panel that states which model type is shown: calibrated, representative or illustrative.
-* **Two pathways.** Follow the **blood** or the **filtrate**, and switch between them (X) wherever the two run side by side.
-* **Substance tracker.** Always visible. It follows water, glucose, urea, ions, red blood cells and proteins from the renal artery to urine. Pupils can toggle between **amount** and **concentration**, and a live conservation check is shown. Every number comes from one shared model (`src/sim/renal.js`).
-* **51 hotspots.** Each has:
-  * a curriculum classification;
+* **The route: 36 stops in 8 checkpoints.**
+  1. Take a breath (whole body).
+  2. How breathing works (KS3 mechanics).
+  3. The airways (cilia, mucus and smoking).
+  4. The alveoli.
+  5. Crossing the barrier.
+  6. Delivery to the muscles.
+  7. Respiration (mitochondria, the equation, anaerobic respiration in muscle and yeast).
+  8. The exercise lab.
+* **Scale transitions.** The scale panel steps through room, body, organ, tissue, cell, organelle and molecular levels. It says what each view enlarges, and shows a calibrated scale bar where the view is calibrated.
+* **Two pathways.** Follow **oxygen** in or **carbon dioxide** out. Switch between them (X) where they travel side by side: at the barrier, in the heart and in the muscle.
+* **Gas tracker.** It shows the partial pressure of O₂ and CO₂ at each of nine stages from the atmosphere to the mitochondria, where each gas goes next, and the haemoglobin loading. Its detail view has a pressure profile, a one-minute body balance and a conservation check.
+* **65 hotspots.** Each has:
+  * a classification (Core, Higher Tier, Support or Beyond GCSE, plus a KS3 flag);
+  * KS3 text where flagged;
   * a misconception;
   * read-aloud narration;
-  * optional “go deeper” text;
   * a quick check.
-* **Field tasks in the 3D scenes.** Six tasks: pick what is filtered, catch reabsorption, balance water, compare body cells, ADH, and fix the dialysis fluid.
-* **Tools.**
-  * Water balance board.
-  * Body cells and osmosis.
-  * **Homeostasis simulator**: six scenarios, negative feedback on or off, charts and a table.
-  * **Filtration data lab**: tables ↔ bar charts (MS 4a).
-  * **Five virtual investigations**: filtration barrier, selective reabsorption, ADH, dialysis membrane, urine data. None is an AQA required practical; this topic has none.
-  * Dialysis machine and dialyser.
-  * Treatment evaluation of dialysis or transplant with fictional cases (WS 1.5).
-  * Specimen inspector.
-  * Powers-of-ten size ladder.
-* **Assessment.**
-  * 8 checkpoint challenges.
-  * Exam practice in sections A–D, including **three 6-mark questions** (filtration and reabsorption; ADH and negative feedback; dialysis and transplant). Each has a mark scheme, level descriptors, a model answer and common errors.
+* **Four field tasks** in the 3D scenes:
+  * three processes, three places;
+  * take control of a breath;
+  * meet the molecules;
+  * spot the products.
+* **Six virtual investigations**, none of which is an AQA required practical:
+  1. modelling ventilation (KS3);
+  2. alveolar diffusion;
+  3. the effect of exercise, with repeats and an anomaly;
+  4. yeast fermentation and temperature;
+  5. oxygen debt and recovery (includes Higher Tier);
+  6. lung volumes from a spirometer trace.
+  Each has an aim, variables, a prediction, a method, results from the shared model, analysis questions, a conclusion and a “Limits of this model” section.
+* **Exchange-surfaces comparison.** Lungs, villi, gills, roots and leaves, with a surface area to volume ratio calculator.
+* **Assessment.** 159 items worth 236 marks, all tagged AO1, AO2 or AO3:
+  * 8 checkpoint challenges;
+  * exam practice in sections A–D, including **four 6-mark questions** (alveoli, exercise, aerobic vs anaerobic, analysing a fictional class data set). Each has levels of response, a model answer and common errors.
   * Written answers are self-assessed against the mark scheme. The app never awards marks by keyword matching.
-* **Field journal.** Includes diagrams, predictions, investigations, calculations and exam answers. It can be exported as an HTML report or printed. A certificate and 8 badges are included.
-* **Expedition lengths.** Express (15–20 min), Core (35–45 min) or Full (70–100 min).
-* **Curriculum pathways.** Foundation, Higher or Advanced Exploration.
-* **Topic missions.** Launch one from a link with `?mission=filtration`, `reabsorption`, `water`, `adh`, `dialysis` or `treatment`.
+* **Field journal.** Includes:
+  * observations;
+  * diagrams whose labels unlock as structures are discovered;
+  * specimen comparisons;
+  * vocabulary with syllables and word parts;
+  * predictions, investigations, calculations and exam answers.
+  It exports as an HTML report or prints. There are 8 badges and a certificate.
+* **Expedition lengths.** Express (15–20 min), Core (40–50 min) or Full (80–110 min, can be split over lessons).
+* **Curriculum pathways.** KS3, Foundation, Higher or Advanced Exploration.
+* **Missions, from a link:**
+  * `?mission=breathing`
+  * `?mission=airways`
+  * `?mission=gasexchange`
+  * `?mission=diffusion`
+  * `?mission=respiration`
+  * `?mission=anaerobic`
+  * `?mission=exercise`
+  * `?mission=fermentation`
+* **Other link options:**
+  * `?stop=<stop id>`, for example `?stop=mi_cristae`, opens a stop directly.
+  * `?pathway=ks3` sets the pathway.
+  * `?intro=0` skips the briefing.
+  * `?quality=low` lightens the graphics.
 
 ## Controls
 
@@ -55,22 +89,24 @@ It covers **AQA GCSE Biology (8461) section 4.5.3.3, Maintaining water and nitro
 |---|---|---|---|
 | N / P | Next / previous stop (guided) | M | Route map |
 | G | Guided ⇄ free explore | Q | Return to the whole body |
-| X | Switch blood ⇄ filtrate pathway | E / Enter | Examine the hotspot in view |
+| X | Switch O₂ ⇄ CO₂ pathway | E / Enter | Examine the hotspot in view |
 | J | Field journal | B | Pause the biology |
-| H | Help | Esc | Close a card or dialog; skip the cinematic |
+| V | Focus mode | H | Help |
+| Esc | Close a card or dialog; skip the cinematic | | |
 
-Mouse: drag to look around and click hotspots. Every action also has an on-screen button, and every hotspot can be opened from an accessible list.
+Mouse: drag to look around and click hotspots or particles. Every action also has an on-screen button, and every hotspot and field-task target can be reached from an accessible list.
 
 ## Accessibility
 
 * Keyboard operable throughout, with visible focus.
 * Modal dialogs are labelled and return focus when closed.
-* Screen-reader live announcements.
-* Display options: high contrast, reduced motion (cinematic and animations become static or instant), large text, and a dyslexia-friendly font with syllable splits and word parts for key vocabulary.
-* Read-aloud and a pause control for the biology.
-* Low graphics quality setting.
-* Charts use patterns as well as colour, are direct-labelled, and come with a table view.
-* Interface strings are in `src/i18n/strings.js`, ready for translation.
+* Polite live announcements.
+* Display options: high contrast, reduced motion, large text, and a dyslexia-friendly font with syllable splits and word parts.
+* Read-aloud narration and a pause control for the biology.
+* Low graphics quality.
+* Focus mode hides the panels.
+* Charts are direct-labelled and come with tables.
+* Interface strings are in `src/i18n/strings.js`.
 
 ## For developers
 
@@ -94,30 +130,34 @@ npm test -- --browser
 npm run serve
 ```
 
+```bash
+node tests/visual/shots.mjs docs/screenshots/1366x768 1366 768
+```
+
+```bash
+node scripts/gen-docs.mjs
+```
+
 | Path | Contents |
 |---|---|
-| `src/sim/renal.js` | The shared model: kidney minute, tracker stages, filtration, homeostasis, dialysis |
-| `src/content/` | Stops, checkpoints, hotspots, questions, field tasks, vocabulary, curriculum classification, expeditions |
-| `src/world/envs/` | The ten 3D environments (procedural Three.js geometry) |
-| `src/ui/` | Tracker, controls, tools, investigations, journal, report, quiz engine |
+| `src/sim/respiration.js` | The shared model: equations, air composition, Boyle's-law ventilation, diffusion, blood gases, exercise, oxygen debt, yeast, lung volumes, the one-minute body balance |
+| `src/content/` | Stops, checkpoints, hotspots, questions, field tasks, vocabulary, misconceptions, curriculum classification, expeditions |
+| `src/world/envs/` | The eleven 3D environments (procedural Three.js geometry) |
+| `src/ui/` | Gas tracker, controls, scale panel, investigations, journal, report, quiz engine |
 | `tests/run.mjs`, `tests/browser.mjs` | Automated tests (model, content, curriculum, acceptance) |
+| `tests/visual/shots.mjs` | Screenshots of every stop and interface state |
 | `scripts/gen-docs.mjs` | Regenerates the misconception register and assessment coverage from the code |
 
 ## Documentation
 
 * [Scientific design](docs/SCIENTIFIC_DESIGN.md), written before the build.
-* [AQA curriculum matrix](docs/CURRICULUM_MATRIX.md), written before the build and updated by the audit.
-* [Curriculum audit](docs/CURRICULUM_AUDIT.md), including the cross-expedition allocation.
-* [Science notes](docs/SCIENCE_NOTES.md).
-* [Limitations](docs/LIMITATIONS.md).
-* [Misconception register](docs/MISCONCEPTIONS.md).
-* [Assessment coverage](docs/ASSESSMENT_COVERAGE.md).
-* [Testing](docs/TESTING.md).
-* [Acceptance tests](docs/ACCEPTANCE_TESTS.md).
-* [QA summary](docs/QA_SUMMARY.md).
-* [Visual refinement 1.1](docs/VISUAL_REFINEMENT.md) and [1.2 anatomical, molecular and visual refinement](docs/V1_2_REFINEMENT.md), including the visual acceptance checklist.
-* [Deployment](docs/DEPLOYMENT.md).
-* [Attribution](docs/ATTRIBUTION.md).
+* [Curriculum matrix](docs/CURRICULUM_MATRIX.md) and [curriculum audit](docs/CURRICULUM_AUDIT.md).
+* [Science notes](docs/SCIENCE_NOTES.md), with the sources of every number.
+* [Misconceptions](docs/MISCONCEPTIONS.md) and [assessment coverage](docs/ASSESSMENT_COVERAGE.md), both generated from the code.
+* [Visual acceptance](docs/VISUAL_ACCEPTANCE.md), [testing](docs/TESTING.md), [performance](docs/PERFORMANCE.md) and the [QA summary](docs/QA_SUMMARY.md).
+* [Limitations](docs/LIMITATIONS.md), [attribution](docs/ATTRIBUTION.md) and [deployment](docs/DEPLOYMENT.md).
 * [Changelog](CHANGELOG.md).
 
-This is a teaching model: values are rounded typical values and model outputs, not clinical data or medical advice. It is not produced or endorsed by AQA.
+## Licence
+
+MIT. Three.js is MIT-licensed (see [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md)). All 3D models, diagrams, data sets and questions were made for this app. Data sets are fictional or model-generated and labelled as such.

@@ -143,3 +143,16 @@ volume.
 * Molecules in flow scenes are symbols. Only the `molecules` environment shows real structures.
 * Heart and circulation are schematic. They are not a full circulatory map.
 * The exercise model is not physiologically complete and must not be used to assess real fitness.
+
+## 5. As built: differences from this design
+
+This document was written before the build and is kept as written above. The built model differs in these places. `tests/run.mjs` checks the as-built values.
+
+| Design | As built | Reason |
+|---|---|---|
+| Vigorous blood lactate “rising to ≈ 9 mmol dm⁻³” | Peaks at ≈ 4.5 mmol dm⁻³ after 5–6 minutes of vigorous exercise (w = 0.85) | Lactate production is proportional to the oxygen shortfall, which is modest at 0.85 of maximum. 4–5 mmol dm⁻³ is a realistic value for hard but sustainable exercise; ≈ 9 is reached only near maximal effort. |
+| Light / moderate heart rate 105 / 135 bpm | Steady targets as designed; the live reading after 5 minutes is 107 / 139 bpm | Heart rate also rises with lactate above baseline (a small drift term). |
+| Diffusion repeats with ±4 % seeded variation | Investigation 2 gives exact model values (no repeats) | The investigation changes one factor at a time and records relative rates; repeats and anomalies are taught in Investigation 3 instead. |
+| Yeast volumes rounded to 0.5 cm³ with ±6 % variation and an anomaly | Model means to 0.1 cm³, no variation | The anomaly task is in Investigation 3 (exercise, light intensity repeat 2). The limits section of Investigation 4 says that real results would scatter. |
+| Investigation 1 called “ventilation (KS3)” with a bell jar | A sealed syringe model of the chest (same physics as the bell jar), with an “open the outlet” step | A syringe makes the volume an exact, controllable independent variable. The bell-jar model is still named in the text and in the limits. |
+| Oxygen debt parts labelled fast / slow on the graph | The debt is shown as one area (total) in the investigation; fast and slow parts are computed by the model and explained in the limits text | Simpler graph for GCSE; the Beyond-GCSE explanation is kept in text. |

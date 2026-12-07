@@ -59,7 +59,7 @@ export const MECH = { FRC: 2.4, TV: 0.5, BR: 12, R: 0.15 };
 export function ventilationSim({ mode = 'quiet', R = MECH.R } = {}) {
   const tv = mode === 'exercise' ? 1.8 : MECH.TV, br = mode === 'exercise' ? 30 : MECH.BR;
   const Patm = 101.3; // kPa
-  const s = { t: 0, n: MECH.FRC, V: MECH.FRC, P: Patm, dP: 0, flow: 0, phase: 'in', muscle: 0, diaphragm: 0, forced: false };
+  const s = { t: 0, n: MECH.FRC, V: MECH.FRC, P: Patm, dP: 0, flow: 0, phase: 'in', muscle: 0, diaphragm: 0, frac: 0, forced: false };
   const period = 60 / br;
   return {
     s, tv, br, period, mode,

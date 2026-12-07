@@ -4,7 +4,7 @@ import { V, redBloodCellGeo } from './parts.js';
 import { bioMat } from './materials.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-// Shared building blocks for the respiratory environments (adapted from Renal Expedition's renalkit).
+// Shared building blocks for the respiratory environments (adapted from the Renal Expedition's shared kit).
 // Flow particles are SYMBOLS with a fixed shape + colour everywhere (scenes, tracker, legends), so colour is never the
 // only cue: oxygen = two joined pale-blue spheres, carbon dioxide = three orange spheres in a line, glucose = yellow
 // hexagon, water = blue drop, lactic acid = pink diamond, ethanol = green cross, red blood cell = biconcave disc.

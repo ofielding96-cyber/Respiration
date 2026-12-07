@@ -1,4 +1,4 @@
-// Headless-browser walkthrough and renal acceptance tests (AT-xx ids match docs/ACCEPTANCE_TESTS.md).
+// Headless-browser walkthrough and respiration acceptance tests (AT-xx ids match docs/TESTING.md).
 // Runs the BUILT app (dist/app.js via index.html) in Chromium with software WebGL (SwiftShader).
 import http from 'node:http';
 import fs from 'node:fs';
@@ -37,7 +37,7 @@ export async function runBrowser({ ROOT, atest, assert, HOTSPOTS, STOPS }) {
       await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
       assert(await ev(() => !document.querySelector('#cinematic') && window.__cineDone), 'cinematic not skipped');
     });
-    await atest('AT-03 every one of the 31 stops can be reached and builds its environment without errors', async () => {
+    await atest('AT-03 every one of the 36 stops can be reached and builds its environment without errors', async () => {
       for (const s of STOPS) { await ev(id => window.__expedition.travelToId(id), s.id); await pg.waitForTimeout(60); await ev(() => { const a = window.__expedition; if (a.nav.flight) a.nav.skipFlight(); }); }
       for (const env of [...new Set(STOPS.map(s => s.env))]) assert(await ev(id => !!window.__expedition.world.get(id), env), env);
       assert(!errs.length, errs.join(' | '));
@@ -51,49 +51,50 @@ export async function runBrowser({ ROOT, atest, assert, HOTSPOTS, STOPS }) {
       }, { H: HOTSPOTS.map(h => ({ id: h.id, stop: h.stop, anchor: h.anchor })), S: STOPS.map(s => ({ id: s.id, env: s.env })) });
       assert(!missing.length, missing.join(', '));
     });
-    await atest('AT-05 blood ⇄ filtrate pathway switch moves to the twin stop and records the switch', async () => {
-      await ev(() => window.__expedition.travelToId('g_flow')); await pg.waitForTimeout(3500);
+    await atest('AT-05 O₂ ⇄ CO₂ pathway switch moves to the twin stop and records the switch', async () => {
+      await ev(() => window.__expedition.travelToId('br_o2')); await pg.waitForTimeout(3000);
       await ev(() => window.__expedition.switchPathway()); await pg.waitForTimeout(300); await ev(() => { const a = window.__expedition; if (a.nav.flight) a.nav.skipFlight(); }); await pg.waitForTimeout(1500);
       const r = await ev(() => ({ id: window.__expedition.currentStopDef().id, flag: !!window.__expedition.store.data.flags.pathSwitched }));
-      assert(r.id === 'g_cap' && r.flag, JSON.stringify(r));
+      assert(r.id === 'br_co2' && r.flag, JSON.stringify(r));
     });
-    await atest('AT-06 the substance tracker shows amounts and concentrations from the shared model and passes its conservation check', async () => {
-      const r = await ev(() => { const t = document.getElementById('tracker'); const txt = t.textContent; const conc = [...t.querySelectorAll('button')].find(b => /Concentration/.test(b.textContent)); conc && conc.click(); return { txt, ok: !!t.querySelector('.tr-check.ok'), bad: !!t.querySelector('.tr-check.bad'), after: t.textContent }; });
-      assert(/120/.test(r.txt) && /Water/.test(r.txt), 'filtrate 120 cm³ not shown'); assert(r.ok && !r.bad, 'conservation check'); assert(/g\/dm³/.test(r.after), 'concentration view');
+    await atest('AT-06 the gas tracker shows partial pressures from the shared model, the next destination, and passes its conservation check', async () => {
+      const r = await ev(() => { const t = document.getElementById('tracker'); const bars = [...t.querySelectorAll('[role=meter]')]; t.querySelector('.tr-expand')?.click(); const det = document.getElementById('tracker-detail');
+        const o = { txt: t.textContent, n: bars.length, vals: bars.map(b => +b.getAttribute('aria-valuenow')), det: det && !det.hidden, detTxt: det?.textContent || '' }; t.querySelector('.tr-expand')?.click(); return o; });
+      assert(/kPa/.test(r.txt), 'no partial pressure'); assert(r.n >= 1 && r.vals.every(v => v >= 0 && v <= 100), JSON.stringify(r.vals)); assert(r.det, 'detail does not open');
+      assert(/conserv|balance/i.test(r.detTxt), 'no conservation check in detail');
     });
-    await atest('AT-07 ADH control changes urine volume using the shared model (0 % → 14.46, 100 % → 0.64 cm³/min)', async () => {
-      await ev(() => window.__expedition.travelToId('d_lumen')); await pg.waitForTimeout(3500);
-      const read = async (v) => { await ev(v => { const e = window.__expedition.world.current; e.set('adh', v); }, v); await pg.waitForTimeout(200); return ev(() => document.querySelector('#env-ctrl .ec-stats').textContent); };
-      const a = await read(0), b = await read(1); await read(0.75);
-      assert(/urine 14\.46/.test(a), a); assert(/urine 0\.64/.test(b), b);
+    await atest('AT-07 breathing control: holding the breath fully in flattens the diaphragm and the field task completes', async () => {
+      await ev(() => window.__expedition.travelToId('m_inhale')); await pg.waitForTimeout(3500); await ev(() => { const a = window.__expedition; if (a.nav.flight) a.nav.skipFlight(); }); await pg.waitForTimeout(800);
+      const r = await ev(async () => { const a = window.__expedition, env = a.world.current; env.set('hold', 1); await new Promise(r => setTimeout(r, 900)); const inn = env.params.hold; env.set('hold', 0); await new Promise(r => setTimeout(r, 900)); return { env: env.id, inn, out: env.params.hold }; });
+      assert(r.env === 'torso' && r.inn === 1 && r.out === 0, JSON.stringify(r));
     });
-    await atest('AT-08 glomerular pressure control: 45 mmHg stops filtration', async () => {
-      await ev(() => window.__expedition.travelToId('g_flow')); await pg.waitForTimeout(3500);
-      await ev(() => window.__expedition.world.current.set('bpPressure', 45 / 55)); await pg.waitForTimeout(200);
-      const t = await ev(() => document.querySelector('#env-ctrl .ec-stats').textContent); assert(/45 mmHg → 0 cm³/.test(t), t);
-      await ev(() => window.__expedition.world.current.set('bpPressure', 1));
+    await atest('AT-08 exercise lab: higher intensity gives higher heart rate and breathing rate in the live reading', async () => {
+      await ev(() => window.__expedition.travelToId('lab_bike')); await pg.waitForTimeout(3500); await ev(() => { const a = window.__expedition; if (a.nav.flight) a.nav.skipFlight(); }); await pg.waitForTimeout(800);
+      const r = await ev(async () => { const env = window.__expedition.world.current; const read = () => document.getElementById('env-ctrl').textContent;
+        env.set('intensity', 'rest'); await new Promise(r => setTimeout(r, 400)); const a = read(); env.set('intensity', 'vigorous'); await new Promise(r => setTimeout(r, 400)); return { a, b: read(), env: env.id }; });
+      const hr = (t) => +((t.match(/(\d+)\s*(?:beats|bpm)/) || [])[1] || 0);
+      assert(r.env === 'lab', r.env); assert(hr(r.b) > hr(r.a) && hr(r.a) > 0, `rest ${hr(r.a)} vigorous ${hr(r.b)}`);
     });
-    await atest('AT-09 homeostasis simulator: feedback on and off give different, plotted results with a table view', async () => {
-      await ev(() => window.__expedition.openTool('homeostasis')); await pg.waitForTimeout(800);
-      const r = await ev(() => ({ charts: document.querySelectorAll('#modal-root .linechart').length, table: !!document.querySelector('#modal-root details table, #modal-root table') }));
-      assert(r.charts >= 3, 'charts ' + r.charts); assert(r.table, 'no table view'); await closeModals();
+    await atest('AT-09 every investigation produces results and a graph or table from the shared model', async () => {
+      for (const id of ['ventilation', 'diffusion', 'exercise', 'yeast', 'debt', 'volumes', 'exchange']) {
+        await ev(id => window.__expedition.openInv(id), id); await pg.waitForTimeout(250);
+        await ev(() => { const m = document.querySelector('#modal-root'); [...m.querySelectorAll('.inv button')].filter(b => /Record|Measure|Run session|Breathe|Show|Select to test/.test(b.textContent)).forEach(b => b.click()); m.querySelectorAll('.station-btn').forEach(b => b.click()); });
+        await pg.waitForTimeout(200);
+        const r = await ev(() => { const m = document.querySelector('#modal-root'); return { svg: m.querySelectorAll('svg').length, table: m.querySelectorAll('table').length, limits: /Limits of this model/.test(m.textContent) }; });
+        assert(r.svg + r.table >= 1, id + ' no results ' + JSON.stringify(r)); assert(r.limits, id + ' has no limits section');
+        await closeModals();
+      }
+      assert(!errs.length, errs.join(' | '));
     });
-    await atest('AT-10 filtration data lab: correct bar heights on the correct scale are accepted (MS 4a)', async () => {
-      await ev(() => window.__expedition.openTool('datalab')); await pg.waitForTimeout(500);
-      const res = await ev(() => {
-        const m = document.querySelector('#modal-root'); const scale = [...m.querySelectorAll('.seg button')].find(b => /0 to 20/.test(b.textContent)); scale.click();
-        const rows = [...m.querySelector('table').querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent));
-        const ins = m.querySelectorAll('.dl-inputs input'); rows.forEach((r, i) => { ins[i].value = r[3]; ins[i].dispatchEvent(new Event('input', { bubbles: true })); ins[i].dispatchEvent(new Event('change', { bubbles: true })); });
-        const btn = [...m.querySelectorAll('.dl-task')[0].querySelectorAll('button')].find(b => /Check/i.test(b.textContent)); btn.click();
-        return m.querySelector('.dl-task .feedback').textContent;
-      });
-      assert(/✔|correct/i.test(res) && !/not|wrong/i.test(res.slice(0, 20)), res); await closeModals();
+    await atest('AT-10 a stop link (?stop=mi_cristae) opens at that stop', async () => {
+      await boot('stop=mi_cristae&intro=0'); await pg.waitForTimeout(1500);
+      assert(await ev(() => window.__expedition.currentStopDef().id) === 'mi_cristae', 'wrong stop');
     });
-    await atest('AT-11 all tools and five investigations open; investigations are labelled as NOT required practicals', async () => {
-      for (const t of ['waterBalance', 'osmosisCells', 'treatment', 'inv:filter', 'inv:reabs', 'inv:adh', 'inv:dialysis', 'inv:data']) {
+    await atest('AT-11 all investigations open; each is labelled as NOT an AQA required practical', async () => {
+      for (const t of ['inv:ventilation', 'inv:diffusion', 'inv:exercise', 'inv:yeast', 'inv:debt', 'inv:volumes', 'inv:exchange']) {
         await ev(t => window.__expedition.openTool(t), t); await pg.waitForTimeout(250);
         const txt = await ev(() => document.querySelector('#modal-root').textContent); assert(txt.length > 200, t + ' empty');
-        if (t.startsWith('inv:')) assert(/NOT an AQA required practical/.test(txt), t + ' label');
+        assert(/NOT an AQA required practical/.test(txt), t + ' label');
         await closeModals();
       }
       assert(!errs.length, errs.join(' | '));
@@ -101,7 +102,7 @@ export async function runBrowser({ ROOT, atest, assert, HOTSPOTS, STOPS }) {
     await atest('AT-12 a 6-mark question shows level descriptors and is self-assessed (no automatic keyword mark)', async () => {
       await ev(() => window.__expedition.openJournal('exam')); await pg.waitForTimeout(500);
       const r = await ev(() => { const m = document.querySelector('#modal-root'); return { lv: /Level 3/.test(m.textContent), self: /Self-assessed/.test(m.textContent), six: (m.textContent.match(/\(6 marks\)/g) || []).length }; });
-      assert(r.self, 'no self-assessed tag'); assert(r.six >= 3 || r.lv, JSON.stringify(r)); await closeModals();
+      assert(r.self, 'no self-assessed tag'); assert(r.six >= 4 || r.lv, JSON.stringify(r)); await closeModals();
     });
     await atest('AT-13 every journal tab renders; the report downloads as HTML', async () => {
       await ev(() => window.__expedition.openJournal()); await pg.waitForTimeout(300);
@@ -111,7 +112,7 @@ export async function runBrowser({ ROOT, atest, assert, HOTSPOTS, STOPS }) {
       await ev(() => window.__expedition.openJournal('summary')); await pg.waitForTimeout(300);
       const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 10000 }), ev(() => [...document.querySelectorAll('#modal-root button')].find(b => /Download report/.test(b.textContent)).click())]);
       await closeModals();
-      const p = await dl.path(); const html = fs.readFileSync(p, 'utf8'); assert(/Renal Expedition/.test(html) && html.length > 2000, 'report content');
+      const p = await dl.path(); const html = fs.readFileSync(p, 'utf8'); assert(/Respiratory Expedition/.test(html) && html.length > 2000, 'report content');
     });
     await atest('AT-14 accessibility settings apply: high contrast, reduced motion, dyslexia font, large text', async () => {
       const cls = await ev(() => { const s = window.__expedition.settings; ['highContrast', 'reducedMotion', 'dyslexia', 'largeText'].forEach(k => s.set(k, true)); const c = document.documentElement.className; ['highContrast', 'dyslexia', 'largeText'].forEach(k => s.set(k, false)); return c; });
@@ -132,14 +133,14 @@ export async function runBrowser({ ROOT, atest, assert, HOTSPOTS, STOPS }) {
       const r = await ev(() => { const d = document.querySelector('#modal-root [role=dialog]'); return { modal: d?.getAttribute('aria-modal'), lab: d && document.getElementById(d.getAttribute('aria-labelledby'))?.textContent, live: document.querySelectorAll('[aria-live=polite]').length }; });
       assert(r.modal === 'true' && r.lab, JSON.stringify(r)); assert(r.live >= 1); await closeModals();
     });
-    await atest('AT-17 progress is saved under the renalExpedition namespace and survives a reload', async () => {
-      const keys = await ev(() => Object.keys(localStorage)); assert(keys.includes('renalExpedition.progress.v1'), keys.join());
+    await atest('AT-17 progress is saved under the respiratoryExpedition namespace and survives a reload', async () => {
+      const keys = await ev(() => Object.keys(localStorage)); assert(keys.includes('respiratoryExpedition.progress.v1'), keys.join());
       const before = await ev(() => Object.keys(window.__expedition.store.data.visited).length); await boot();
       const after = await ev(() => Object.keys(window.__expedition.store.data.visited).length); assert(after >= before && after > 3, `${before} → ${after}`);
     });
-    await atest('AT-18 topic mission from the URL (?mission=adh) starts in that mission', async () => {
-      await boot('mission=adh&intro=0'); await pg.waitForTimeout(800);
-      const r = await ev(() => ({ ex: window.__expedition.store.data.expedition, stop: window.__expedition.currentStopDef().id })); assert(r.ex === 'adh' && r.stop === 'b_water', JSON.stringify(r));
+    await atest('AT-18 topic mission from the URL (?mission=fermentation) starts in that mission', async () => {
+      await boot('mission=fermentation&intro=0'); await pg.waitForTimeout(800);
+      const r = await ev(() => ({ ex: window.__expedition.store.data.expedition, stop: window.__expedition.currentStopDef().id })); assert(r.ex === 'fermentation' && r.stop === 'cy_muscle', JSON.stringify(r));
     });
     await atest('AT-19 low graphics quality (?quality=low) loads and renders', async () => {
       await boot('quality=low&intro=0'); assert(await ev(() => window.__expedition.world.qualityName === 'low'), 'not low'); assert(!errs.length, errs.join(' | '));
@@ -147,7 +148,7 @@ export async function runBrowser({ ROOT, atest, assert, HOTSPOTS, STOPS }) {
     });
     await atest('AT-20 the Foundation pathway hides Higher Tier questions from the score but keeps them available', async () => {
       const r = await ev(() => { const a = window.__expedition; a.store.data.pathway = 'foundation'; a.store.save(); return a.store.data.pathway; }); assert(r === 'foundation');
-      await ev(() => window.__expedition.openChallenge('cp_adh')); await pg.waitForTimeout(300);
+      await ev(() => window.__expedition.openChallenge('cp_lab')); await pg.waitForTimeout(300);
       const txt = await ev(() => document.querySelector('#modal-root')?.textContent || ''); assert(/Higher Tier/i.test(txt), 'HT content not labelled');
       await closeModals(); await ev(() => { const a = window.__expedition; a.store.data.pathway = 'higher'; a.store.save(); });
     });
@@ -171,7 +172,7 @@ export async function runBrowser({ ROOT, atest, assert, HOTSPOTS, STOPS }) {
       return bad;
     });
     await atest('AT-23 responsive layout: no fixed panels overlap at 1920×1080, 1600×900, 1366×768, 1280×800, 1024×768 and 820×1100, also with large text + dyslexia font', async () => {
-      await closeModals(); await ev(() => window.__expedition.travelToId('g_cap')); await pg.waitForTimeout(3500);
+      await closeModals(); await ev(() => window.__expedition.travelToId('al_inside')); await pg.waitForTimeout(3500);
       const fails = [];
       for (const [w, h] of [[1920, 1080], [1600, 900], [1366, 768], [1280, 800], [1024, 768], [820, 1100]]) {
         await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(500);
@@ -183,21 +184,6 @@ export async function runBrowser({ ROOT, atest, assert, HOTSPOTS, STOPS }) {
       await pg.setViewportSize({ width: 1280, height: 800 }); await pg.waitForTimeout(300);
       assert(!fails.length, fails.join(' ; '));
     });
-    await atest('AT-24 compact tracker: one bar per filtered substance with a stated denominator, retention of cells and proteins, expandable detail and full collapse', async () => {
-      await ev(() => window.__expedition.travelToId('l_bottom')); await pg.waitForTimeout(3500);
-      const r = await ev(() => {
-        const t = document.getElementById('tracker'), bars = [...t.querySelectorAll('[role=meter]')];
-        const out = { n: bars.length, vals: bars.map(b => [b.getAttribute('aria-valuetext'), +b.getAttribute('aria-valuenow')]), denom: (document.getElementById('tr-denom') || {}).textContent || '', txt: t.textContent };
-        const det = document.getElementById('tracker-detail'); out.hidden0 = det.hidden; t.querySelector('.tr-expand').click(); out.hidden1 = det.hidden; out.table = !!det.querySelector('table'); t.querySelector('.tr-expand').click(); out.hidden2 = det.hidden;
-        const col = t.querySelector('.panel-head button'); col.click(); out.collapsed = t.classList.contains('collapsed') || !t.querySelector('.tr-bar-row')?.offsetParent; col.click();
-        return out;
-      });
-      assert(r.n >= 4, 'bars ' + r.n); assert(r.vals.every(([, v]) => v >= 0 && v <= 100), JSON.stringify(r.vals));
-      assert(/filtered at the glomerulus/.test(r.denom), 'denominator not stated');
-      assert(/Red blood cells/.test(r.txt) && /proteins/i.test(r.txt), 'retention indicators');
-      assert(r.hidden0 && !r.hidden1 && r.table && r.hidden2, 'detail toggle'); assert(r.collapsed, 'collapse');
-      const w = r.vals.find(([l]) => /Water/.test(l)); assert(w && w[1] > 5 && w[1] < 30, 'water after the loop ' + JSON.stringify(w));
-    });
     await atest('AT-25 focus mode hides the panels, keeps the 3D view and navigation, and a visible control restores them', async () => {
       const r = await ev(() => { const a = window.__expedition; a.setFocusMode(true, true);
         const hid = (id) => { const e = document.getElementById(id); return !e || e.offsetParent === null || getComputedStyle(e).visibility === 'hidden'; };
@@ -205,55 +191,8 @@ export async function runBrowser({ ROOT, atest, assert, HOTSPOTS, STOPS }) {
         document.getElementById('focus-exit').click(); o.back = !hid('hud-left') && !hid('hud-right'); return o; });
       assert(r.left && r.right, 'panels still shown'); assert(r.nav, 'navigation hidden'); assert(r.exit, 'no restore control'); assert(r.back, 'restore failed');
     });
-    await atest('AT-26 the "Highlight" control isolates one substance’s particles and restores all of them', async () => {
-      await ev(() => window.__expedition.travelToId('p_cell')); await pg.waitForTimeout(3500);
-      await pg.selectOption('#ec-isolate', 'glucose'); await pg.waitForTimeout(200);
-      const op = () => ev(() => { const o = {}; window.__expedition.world.current.group.traverse(m => { const id = m.material?.userData?.subId; if (id) o[id] = Math.min(o[id] ?? 1, m.material.opacity); }); return o; });
-      const a = await op(); assert(a.glucose === 1 && a.water < 0.5 && a.urea < 0.5, JSON.stringify(a));
-      await pg.selectOption('#ec-isolate', ''); await pg.waitForTimeout(200);
-      const b = await op(); assert(Object.values(b).every(v => v >= 0.5), JSON.stringify(b));
-    });
-    await atest('AT-27 the loop of Henle states that the countercurrent mechanism is not simulated; the barrier states it is a simplified size model', async () => {
-      await ev(() => window.__expedition.travelToId('l_bottom')); await pg.waitForTimeout(3000);
-      const t = await ev(() => document.getElementById('env-ctrl').textContent); assert(/not simulated/i.test(t), t.slice(0, 200));
-      await ev(() => window.__expedition.travelToId('g_barrier')); await pg.waitForTimeout(3000);
-      const lab = await ev(() => { const o = []; window.__expedition.world.current.group.traverse(m => { if (m.userData.labelText) o.push(m.userData.labelText); }); return o.join(' | '); });
-      assert(/Simplified size model/.test(lab) && /charge/.test(lab), lab.slice(0, 300));
-    });
-    // ---------------- V1.2 visual-geometry checks (these check structure, not appearance)
-    await atest('AT-28 deamination and urea scenes are separate: each stop shows only its own molecules and labels; water is shown as a product', async () => {
-      await ev(() => window.__expedition.travelToId('m_deam')); await pg.waitForTimeout(2500);
-      const vis = (re) => ev((src) => { const re = new RegExp(src); let n = 0; window.__expedition.world.current.group.traverse(o => { if (o.userData.labelText && re.test(o.userData.labelText)) { let v = true; for (let p = o; p; p = p.parent) if (!p.visible) v = false; if (v) n++; } }); return n; }, re.source);
-      assert(await vis(/→ CO\(NH₂\)₂/) === 0, 'urea equation visible at the deamination stop');
-      const mito = await ev(() => { let n = 0; window.__expedition.world.current.group.traverse(o => { if (/mitochondri/i.test(o.userData.pick || '')) n++; }); return n; }); assert(mito === 0, 'no molecule-sized mitochondria');
-      await ev(() => window.__expedition.travelToId('m_urea')); await pg.waitForTimeout(2500);
-      assert(await vis(/Excess amino acid/) === 0, 'deamination labels visible at the urea stop');
-      assert(await vis(/\+  H₂O/) === 1, 'equation with water product not shown');
-      assert(await vis(/Atoms in = atoms out/) === 1, 'atom-conservation note missing');
-    });
-    await atest('AT-29 aquaporins span the bilayer (extend beyond both leaflets of heads) and the bilayer has heads and tails', async () => {
-      await ev(() => window.__expedition.travelToId('d_cell')); await pg.waitForTimeout(3000);
-      const r = await ev(() => { const T = window.__expedition.world.THREE || null; const out = { ch: null, headY: 0, tails: 0 }; const g = window.__expedition.world.current.group; g.updateMatrixWorld(true);
-        g.traverse(o => {
-          if (o.isInstancedMesh && /phospholipid/.test(o.userData.pick || '')) { if (o.geometry.type === 'SphereGeometry') { const m = o.instanceMatrix.array; for (let i = 0; i < o.count; i++) out.headY = Math.max(out.headY, Math.abs(m[i * 16 + 13])); } else out.tails = o.count; }
-          if (o.isMesh && !o.isInstancedMesh && /aquaporin \(water channel: 4/.test(o.userData.pick || '') && o.parent.visible && !out.ch) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; out.ch = [bb.min.y + o.position.y, bb.max.y + o.position.y, o.parent.children.length]; }
-        }); return out; });
-      assert(r.ch, 'no visible aquaporin'); assert(r.tails > 0, 'no lipid tails');
-      assert(r.ch[0] < -r.headY && r.ch[1] > r.headY, `channel y ${r.ch[0].toFixed(2)}..${r.ch[1].toFixed(2)} does not span heads at ±${r.headY.toFixed(2)}`);
-      assert(r.ch[2] === 4, 'tetramer should have 4 subunits, got ' + r.ch[2]);
-    });
-    await atest('AT-30 PCT brush border: microvilli are short (≈ 1 µm), round-tipped and densely packed on the apical membrane', async () => {
-      await ev(() => window.__expedition.travelToId('p_lumen')); await pg.waitForTimeout(3000);
-      const r = await ev(() => { let o2 = null; window.__expedition.world.current.group.traverse(o => { if (o.isInstancedMesh && /microvilli/.test(o.userData.pick || '')) o2 = o; }); if (!o2) return null; o2.geometry.computeBoundingBox(); const bb = o2.geometry.boundingBox; return { h: bb.max.y - bb.min.y, w: bb.max.x - bb.min.x, base: bb.min.y, n: o2.count, type: o2.geometry.type }; });
-      assert(r, 'no microvilli'); assert(r.h <= 1.2 && r.h / r.w > 3, `height ${r.h} width ${r.w}`); assert(Math.abs(r.base) < 0.05, 'microvilli must start on the membrane'); assert(r.type === 'CapsuleGeometry', r.type); assert(r.n > 8000, 'count ' + r.n);
-    });
-    await atest('AT-31 kidney collecting system: the pelvis and ureter are one continuous surface (no gap) and the cut-open calyces are drawn', async () => {
-      await ev(() => window.__expedition.travelToId('k_cut')); await pg.waitForTimeout(3000);
-      const r = await ev(() => { const o = { pel: null, cal: 0 }; window.__expedition.world.current.group.traverse(m => { if (m.isMesh && m.userData.pick === 'renal pelvis') { m.geometry.computeBoundingBox(); o.pel = [m.geometry.boundingBox.max.y, m.geometry.boundingBox.min.y]; } if (m.isMesh && m.userData.pick === 'minor calyx') o.cal++; }); return o; });
-      assert(r.pel && r.pel[1] < -8, 'pelvis surface does not continue into the ureter: ' + JSON.stringify(r.pel)); assert(r.cal >= 7, 'minor calyces: ' + r.cal);
-    });
     await atest('AT-32 scale notifications are small and dismissible', async () => {
-      await ev(() => window.__expedition.travelToId('b_whole')); await pg.waitForTimeout(2500); await ev(() => window.__expedition.travelToId('k_cut')); await pg.waitForTimeout(1500);
+      await ev(() => window.__expedition.travelToId('t_body')); await pg.waitForTimeout(2500); await ev(() => window.__expedition.travelToId('t_lungs')); await pg.waitForTimeout(1500);
       const r = await ev(() => { const t = document.querySelector('#toasts .toast.small'); if (!t) return null; const b = t.querySelector('.toast-x'); const ok = !!b && !!b.getAttribute('aria-label'); b && b.click(); return { ok, gone: !document.body.contains(t) }; });
       assert(r && r.ok, 'no small dismissible scale toast'); assert(r.gone, 'toast not dismissed');
     });

@@ -113,9 +113,9 @@ export class Tracker {
     const G = T[gas];
     const nextTxt = gas === 'o2' ? (G.next ? G.nextName : 'used here – it reacts with glucose and becomes part of water molecules')
       : (stage === 'atmosphere' ? 'breathed out into the atmosphere' : prevName(stage));
-    b.append(h('p', { class: 'tr-next' }, subIcon(gas, 13), ' ', h('strong', {}, NAME[gas]), ' goes next to: ', nextTxt, '.'),
+    b.append(...[h('p', { class: 'tr-next' }, subIcon(gas, 13), ' ', h('strong', {}, NAME[gas]), ' goes next to: ', nextTxt, '.'),
       T.o2.saturation != null ? h('p', { class: 'tr-next' }, 'Haemoglobin is ', h('strong', {}, `${Math.round(T.o2.saturation * 100)} %`), ' loaded with oxygen here.') : null,
-      T.glucose ? h('p', { class: 'tr-next' }, subIcon('glucose', 13), ' Glucose is here too (', stage === 'cell' || stage === 'mito' ? 'used in respiration' : 'carried in the plasma', ').') : null);
+      T.glucose ? h('p', { class: 'tr-next' }, subIcon('glucose', 13), ' Glucose is here too (', stage === 'cell' || stage === 'mito' ? 'used in respiration' : 'carried in the plasma', ').') : null].filter(Boolean));
     // detail
     const det = h('div', { class: 'tr-detail', id: 'tracker-detail' }); det.hidden = !this.detail;
     det.append(h('div', { class: 'tr-mini', html: profileSVG(D.prof, stage) }));

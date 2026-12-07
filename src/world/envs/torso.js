@@ -210,7 +210,7 @@ export function buildTorso(ctx) {
     const idx = []; for (let k = 0; k < IC; k++) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2); g.setIndex(idx);
     const m = new THREE.Mesh(g, icMat); m.userData.pick = 'intercostal muscles'; G.add(m); icGeos.push({ g, i, sg });
   });
-  const sternum = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.85, 0.09), bioMat({ color: 0xe0d6bc, roughness: 0.8, key: 'sternum' })); sternum.userData.pick = 'sternum (breastbone)'; G.add(sternum);
+  const sternum = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.85, 0.09), bioMat({ color: 0xe0d6bc, roughness: 0.8, key: 'sternum' })); sternum.userData.pick = 'sternum (breastbone)'; G.add(sternum); thorax.push(sternum.material);
   const P = V(), P2 = V();
   function setRibs(c) {
     ribs.forEach(r => {
@@ -243,7 +243,7 @@ export function buildTorso(ctx) {
     // movement is easy to see; outside them breathing is gentle background motion.
     const ex = env.vent === sim.exercise, amp = env.params.mech ? (ex ? 1 : 0.6) : 0.25;
     const target = env.params.hold != null ? env.params.hold : st.frac * amp;
-    c += (target - c) * Math.min(1, dt * 12);
+    if (Number.isFinite(target)) c += (target - c) * Math.min(1, dt * 12);
     setDiaphragm(c); setRibs(c);
     lungsG.scale.set(1 + 0.035 * c, 1 + 0.13 * c, 1 + 0.045 * c);
     air.speed = Math.max(-0.25, Math.min(0.25, st.flow * (env.vent === sim.exercise ? 0.08 : 0.4)));
