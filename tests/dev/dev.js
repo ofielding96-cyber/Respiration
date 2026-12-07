@@ -11,5 +11,6 @@ const v = env.vps[P.get('vp')] || Object.values(env.vps)[0];
 if (v) { camera.position.copy(v.pos); camera.lookAt(v.look); }
 if (env.onEnterVp) env.onEnterVp(P.get('vp'));
 for (const [k, val] of P) if (k.startsWith('set_')) env.set(k.slice(4), JSON.parse(val));
+window.__env = env; window.__renderer = renderer;
 let t = 0; const loop = () => { requestAnimationFrame(loop); t += 1 / 60; world.update(1 / 60, t); renderer.render(scene, camera); window.__frames = (window.__frames || 0) + 1; };
 loop();

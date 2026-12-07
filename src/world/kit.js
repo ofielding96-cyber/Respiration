@@ -10,8 +10,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // hexagon, water = blue drop, lactic acid = pink diamond, ethanol = green cross, red blood cell = biconcave disc.
 // They are NOT molecular models: real structures are shown only in the molecules environment (ball-and-stick, CPK).
 
-export const PICK = { o2: 'oxygen (symbol)', co2: 'carbon dioxide (symbol)', glucose: 'glucose (symbol)', water: 'water (symbol)', lactic: 'lactic acid (symbol)', ethanol: 'ethanol (symbol)', rbc: 'red blood cell', dust: 'trapped dust particle' };
-const col = (id) => new THREE.Color(SUB[id] ? SUB[id].color : (id === 'rbc' ? '#c0283a' : '#d8d0c0'));
+export const PICK = { n2: 'nitrogen (symbol)', o2: 'oxygen (symbol)', co2: 'carbon dioxide (symbol)', glucose: 'glucose (symbol)', water: 'water (symbol)', lactic: 'lactic acid (symbol)', ethanol: 'ethanol (symbol)', rbc: 'red blood cell', dust: 'trapped dust particle' };
+const col = (id) => new THREE.Color(SUB[id] ? SUB[id].color : (id === 'rbc' ? '#c0283a' : id === 'n2' ? '#9aa3ad' : '#d8d0c0'));
 
 function plusGeo(s) {
   const a = new THREE.BoxGeometry(s * 1.6, s * 0.5, s * 0.5), b = new THREE.BoxGeometry(s * 0.5, s * 1.6, s * 0.5), c = new THREE.BoxGeometry(s * 0.5, s * 0.5, s * 1.0);
@@ -30,6 +30,7 @@ function beads(n, r, gap, mid = 1) {
 export function subGeo(id, s = 1) {
   switch (id) {
     case 'o2': return beads(2, s * 0.36, s * 0.48);
+    case 'n2': return beads(2, s * 0.3, s * 0.4);
     case 'co2': return beads(3, s * 0.3, s * 0.46, 1.08);
     case 'water': return dropGeo(s * 0.4);
     case 'glucose': { const g = new THREE.CylinderGeometry(s * 0.6, s * 0.6, s * 0.25, 6); g.rotateX(Math.PI / 2); return g; }
@@ -44,7 +45,7 @@ const SUB_MATS = new Set(); let particleFocus = null;
 const applyFocus = (m) => { const on = !particleFocus || m.userData.subId === particleFocus; m.transparent = !on || m.userData.baseTransparent; m.opacity = on ? m.userData.baseOpacity : 0.1; m.depthWrite = on; m.needsUpdate = true; };
 export function subMat(id, extra = {}) {
   const c = col(id);
-  const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0, emissive: c, emissiveIntensity: id === 'rbc' ? 0.04 : id === 'dust' ? 0 : 0.25, ...(id === 'rbc' ? { roughness: 0.72 } : {}), ...(id === 'dust' ? { roughness: 0.95, flatShading: true } : {}), ...extra });
+  const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0, emissive: c, emissiveIntensity: id === 'rbc' ? 0.04 : id === 'dust' || id === 'n2' ? 0.02 : 0.25, ...(id === 'rbc' ? { roughness: 0.72 } : {}), ...(id === 'dust' ? { roughness: 0.95, flatShading: true } : {}), ...extra });
   m.userData.subId = id; m.userData.baseOpacity = m.opacity; m.userData.baseTransparent = m.transparent; SUB_MATS.add(m);
   if (particleFocus) applyFocus(m);
   return m;
@@ -86,7 +87,7 @@ export function flowAlong(crv, { types, radius = 1, speed = 0.05, rand = Math.ra
     group, meshes, speed, hideNear: null,
     update(dt) {
       for (const p of parts) {
-        p.u = (p.u + dt * api.speed * p.sp) % 1;
+        p.u = (((p.u + dt * api.speed * p.sp) % 1) + 1) % 1;
         const k = Math.min(199, Math.floor(p.u * 200));
         crv.getPointAt(p.u, P);
         P.addScaledVector(frames.normals[k], p.ox).addScaledVector(frames.binormals[k], p.oy);

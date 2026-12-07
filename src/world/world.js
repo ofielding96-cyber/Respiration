@@ -1,17 +1,11 @@
 import * as THREE from 'three';
 import { glowTexture } from './textures.js';
 import { bioUniforms } from './materials.js';
-import { buildBody } from './envs/body.js';
-import { buildMolecules } from './envs/molecules.js';
-import { buildKidney } from './envs/kidney.js';
-import { buildNephron } from './envs/nephron.js';
-import { buildGlomerulus } from './envs/glomerulus.js';
-import { buildPCT } from './envs/pct.js';
-import { setFlowCamera } from './renalkit.js';
-import { buildLoop } from './envs/loop.js';
-import { buildDuct } from './envs/duct.js';
-import { buildClinic } from './envs/clinic.js';
-import { buildDialyser } from './envs/dialyser.js';
+import { buildTorso } from './envs/torso.js';
+import { buildAirways } from './envs/airways.js';
+import { buildEpithelium } from './envs/epithelium.js';
+import { buildAlveoli } from './envs/alveoli.js';
+import { setFlowCamera } from './kit.js';
 
 export const QUALITY = {
   high: { q: 1, pixelRatio: 1.5 },
@@ -19,12 +13,11 @@ export const QUALITY = {
 };
 
 const BUILDERS = {
-  body: buildBody, molecules: buildMolecules, kidney: buildKidney, nephron: buildNephron, glomerulus: buildGlomerulus,
-  pct: buildPCT, loop: buildLoop, duct: buildDuct, clinic: buildClinic, dialyser: buildDialyser
+  torso: buildTorso, airways: buildAirways, epithelium: buildEpithelium, alveoli: buildAlveoli
 };
 export const ENV_IDS = Object.keys(BUILDERS);
 // distance (world units) within which hotspot markers are shown, per environment (an env may also set env.hsRange)
-const HS_RANGE = { body: 30, molecules: 40, kidney: 60, nephron: 110 };
+const HS_RANGE = { torso: 30 };
 
 /**
  * Holds the environments. Only the current one is in the scene; others are built on first
@@ -48,8 +41,8 @@ export class World {
   async build(progress = () => {}) {
     progress(0.3, 'Building the body model…');
     await new Promise(r => requestAnimationFrame(r));
-    this.get('body');
-    progress(0.8, 'Preparing the kidneys…');
+    this.get('torso');
+    progress(0.8, 'Preparing the airways…');
   }
 
   get(id) {
