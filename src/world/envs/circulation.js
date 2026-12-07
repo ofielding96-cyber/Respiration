@@ -128,7 +128,7 @@ export function buildCirculation(ctx) {
     const tube = new THREE.Mesh(new THREE.TubeGeometry(c, 160, r, 40, false), wallMat); tube.userData.pick = pick; G.add(tube);
     // close both ends so the lumen fades into warm haze instead of open space
     [0, 1].forEach(u => { const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 1.05, 32), new THREE.MeshBasicMaterial({ color: 0x4a1418, side: THREE.DoubleSide })); cap.position.copy(c.getPointAt(u)); cap.lookAt(cap.position.clone().add(c.getTangentAt(u))); G.add(cap); });
-    const fl = flowingRBCs(c, { n: low ? 100 : 210, r: r * 0.85, size: 0.55, speed: 0.008, sat: () => sat0, rand }); G.add(fl.mesh);
+    const fl = flowingRBCs(c, { n: low ? 90 : 170, r: r * 0.85, size: 0.55, speed: 0.008, radial: low ? 14 : 18, prof: 6, sat: () => sat0, rand }); G.add(fl.mesh);
     const glu = extra ? flowAlongLite(c, extra, r * 0.75) : null;
     return { c, fl, glu };
   };

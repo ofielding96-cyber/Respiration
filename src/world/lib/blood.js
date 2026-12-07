@@ -132,8 +132,8 @@ export function striationTexture(size = 256, { period = 8, seed = 5, nuclei = 5 
  * (capillaries) and as a crowd when it is large. sat(u) gives oxygen saturation (0–1) along the curve, so cells
  * brighten as they load oxygen. Returns { mesh, update(dt) }.
  */
-export function flowingRBCs(curve, { n = 40, r = 1, size = RBC_RADIUS, speed = 0.02, sat = () => 1, rand = Math.random, squeeze = false, clearOf = null } = {}) {
-  const geo = rbcGeometry(size, 24, 8), mat = rbcMaterial();
+export function flowingRBCs(curve, { n = 40, r = 1, size = RBC_RADIUS, speed = 0.02, sat = () => 1, rand = Math.random, squeeze = false, clearOf = null, radial = 24, prof = 8 } = {}) {
+  const geo = rbcGeometry(size, radial, prof), mat = rbcMaterial();
   const mesh = new THREE.InstancedMesh(geo, mat, n); mesh.frustumCulled = false; mesh.userData.pick = 'red blood cell';
   const cells = Array.from({ length: n }, (_, i) => ({ u: i / n + rand() * 0.5 / n, a: rand() * Math.PI * 2, rr: squeeze ? 0 : Math.sqrt(rand()) * r * 0.75, spin: rand() * 6, w: 0.6 + rand() * 0.8 }));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), P = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), e = new THREE.Euler();

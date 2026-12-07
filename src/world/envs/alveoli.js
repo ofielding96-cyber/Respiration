@@ -68,7 +68,7 @@ export function buildAlveoli(ctx) {
   };
 
   // ---------------------------------------------------------------- coarse mesh of the whole acinus (chunked)
-  const h = low ? 0.8 : 0.5, fb = R + 1.6, fbIn = fb - 0.8;
+  const h = low ? 0.8 : 0.64, fb = R + 1.6, fbIn = fb - 0.8;
   const inFine = (x, y, z, m) => Math.abs(x - cA.x) < m && Math.abs(y - cA.y) < m && Math.abs(z - cA.z) < m;
   const coarse = meshField(solidAt, V(-104, -30, -30), V(X_END + 36, 30, 30), h, { chunk: low ? 40 : 48, keep: (x, y, z) => !inFine(x, y, z, fbIn), smooth: 1 });
   const wallM = alveolarWallMat();
@@ -116,7 +116,7 @@ export function buildAlveoli(ctx) {
     }
     if (path.length > 6) { paths.push(curve(path.map(j => nodes[j].c))); for (let q = 1; q < path.length; q++) used.add(Math.min(path[q], path[q - 1]) + '_' + Math.max(path[q], path[q - 1])); }
   });
-  const capR = 0.42, hf = low ? 0.3 : 0.2;
+  const capR = 0.42, hf = low ? 0.3 : 0.235;
   const fine = new SDFGrid(cA.clone().subScalar(fb), cA.clone().addScalar(fb), hf);
   fine.map((v, x, y, z) => solidAt(x, y, z));
   segs.forEach(([a, b]) => { if (!used.has(Math.min(a, b) + '_' + Math.max(a, b))) fine.roundCone(nodes[a].c, nodes[b].c, capR, capR, { k: 0.28 }); });
