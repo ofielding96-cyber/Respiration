@@ -37,6 +37,7 @@ const PROG = await import('../src/core/progress.js');
 const INV = await import('../src/ui/investigations.js');
 const { INVS } = INV;
 const { trackerData } = await import('../src/ui/tracker.js');
+const { mcqOrder } = await import('../src/ui/quiz.js');
 
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
@@ -163,6 +164,16 @@ test('all assessment item ids are unique across the app', () => {
 });
 test('every MCQ has exactly one correct option and feedback on every option', () => {
   for (const q of allQs.filter(q => q.type === 'mcq')) { assert(q.options.filter(o => o.ok).length === 1, q.id); for (const o of q.options) assert(o.fb, q.id + ' option without feedback'); }
+});
+test('MCQ correct answers are spread across A–D (not always A)', () => {
+  const mcqs = allQs.filter(q => q.type === 'mcq');
+  const count = [0, 0, 0, 0];
+  for (const q of mcqs) {
+    const order = mcqOrder(q);
+    assert(order.length === q.options.length && new Set(order).size === order.length, q.id + ' order is a permutation');
+    count[order.indexOf(q.options.findIndex(o => o.ok))]++;
+  }
+  for (let i = 0; i < 4; i++) assert(count[i] >= mcqs.length * 0.12, `letter ${'ABCD'[i]} is correct only ${count[i]}/${mcqs.length} times`);
 });
 test('every match answer is one of its choices; every order question has items', () => {
   for (const q of allQs.filter(q => q.type === 'match')) for (const p of q.pairs) assert(q.choices.includes(p.answer), q.id + ' ' + p.answer);

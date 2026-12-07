@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 – 2026-12-07: answer positions
+
+### Fixed
+- Multiple-choice answers: the correct option was always **A**, because every question is written with the right answer first. The quiz now shows the options in a fixed order per question, with the correct answer spread across A–D (109 questions: A 22, B 35, C 30, D 22). The order is the same on every visit, so saved answers are unaffected. A unit test checks the spread.
+
 ## 1.1.0 – 2026-12-07: visual fidelity and immersive experience upgrade
 
 Benchmarked against Bloodstream Expedition ([docs/BLOODSTREAM_AUDIT.md](docs/BLOODSTREAM_AUDIT.md)). Same 36 stops, 8 checkpoints, investigations, assessments, journal, accessibility settings, pathways and saved-progress format: **not bigger, better.** Before/after images of every stop are in [docs/GALLERY.md](docs/GALLERY.md).

@@ -13,6 +13,16 @@ function seededShuffle(arr, seedStr) {
   return a;
 }
 
+// Display order for MCQ options. Content is written with the correct option first; this spreads the
+// correct answer across A–D. The order is fixed per question id, so it is the same on every visit.
+export function mcqOrder(q) {
+  const n = q.options.length, idx = q.options.map((_, i) => i);
+  const right = idx.filter(i => q.options[i].ok), wrong = seededShuffle(idx.filter(i => !q.options[i].ok), q.id + 'w');
+  let h = 2166136261; for (const c of q.id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const slot = h % n;
+  return [...wrong.slice(0, slot), ...right, ...wrong.slice(slot)];
+}
+
 const AO_TITLE = { AO1: 'AO1: knowledge and understanding', AO2: 'AO2: applying knowledge', AO3: 'AO3: analysing, interpreting and evaluating' };
 const aoTag = (q) => h('span', { class: 'tag ao', title: AO_TITLE[q.ao || 'AO1'] }, q.ao || 'AO1');
 const cmdTag = (q) => q.cmd ? h('span', { class: 'tag cmd', title: COMMAND_WORDS[q.cmd] || '' }, `Command word: ${q.cmd}`) : null;
@@ -50,8 +60,10 @@ export function renderQuestion(q, store, { onDone, compact = false } = {}) {
   function mcq() {
     const list = h('div', { class: 'options', role: 'group', 'aria-label': 'Answer options' });
     const prev = rec();
-    q.options.forEach((opt, i) => {
-      const b = h('button', { class: 'option', type: 'button' }, h('span', { class: 'opt-letter' }, 'ABCD'[i] || '•'), h('span', {}, opt.t));
+    const order = mcqOrder(q);
+    order.forEach((i, pos) => {
+      const opt = q.options[i];
+      const b = h('button', { class: 'option', type: 'button' }, h('span', { class: 'opt-letter' }, 'ABCD'[pos] || '•'), h('span', {}, opt.t));
       b.addEventListener('click', () => {
         const r = rec();
         const attempts = (r.attempts || 0) + 1;
@@ -71,7 +83,7 @@ export function renderQuestion(q, store, { onDone, compact = false } = {}) {
     wrap.append(list);
     if (prev.done) {
       const i = q.options.findIndex(x => x.ok);
-      list.children[i].classList.add('correct');
+      list.children[order.indexOf(i)].classList.add('correct');
       list.querySelectorAll('button').forEach(x => x.disabled = true);
       fb.className = 'feedback good'; fb.textContent = `✔ ${q.options[i].fb} ${prev.correctFirst ? '(Correct first time.)' : `(Answered after ${prev.attempts} attempts.)`}`;
     }
