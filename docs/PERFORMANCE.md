@@ -1,6 +1,6 @@
-# Performance — Respiratory Expedition
+# Performance — Respiratory Expedition 1.1
 
-Measured on 7 December 2026 with `node tests/visual/perf.mjs high` and `node tests/visual/perf.mjs low`, at 1366 × 768, at each environment's first stop. Budgets were set before the build in [VISUAL_ACCEPTANCE.md](VISUAL_ACCEPTANCE.md).
+V1.1 figures were measured on 7 December 2026 with `node tests/visual/perf.mjs high` and `node tests/visual/perf.mjs low` (1366 × 768, each environment's first stop), on the same machine and in the same way as the V1.0 figures, which are kept further down for reference.
 
 ## Important caveat
 
@@ -8,7 +8,50 @@ The test machine has **no GPU**. Chromium drew every frame with **SwiftShader**,
 
 * **Triangle counts, draw calls, geometries and textures** are exact. They do not depend on the renderer.
 * **Frame times are not representative.** They show which scenes are relatively heavy, but a school laptop with even basic integrated graphics will be many times faster. No figure here is a frames-per-second claim for real devices.
-* No real device (Chromebook, iPad, school PC) was tested.
+* **No real device** (Chromebook, iPad, school PC) was tested for V1.0 or V1.1.
+
+## V1.1: before → after
+
+| Env | Tris High V1.0 | Tris High V1.1 | Tris Low V1.0 | Tris Low V1.1 | Calls High | Calls Low | Build ms (High) | Frame ms High, SwiftShader | Frame ms Low, SwiftShader |
+|---|---|---|---|---|---|---|---|---|---|
+| torso | 85 k | 373 k | 48 k | 181 k | 142 → 174 | 142 → 143 | 0 → 1 | 65 → 97 | 42 → 61 |
+| airways | 177 k | 594 k | 111 k | 278 k | 19 → 184 | 19 → 103 | 715 → 1779 | 63 → 135 | 44 → 87 |
+| epithelium | 112 k | 477 k | 68 k | 242 k | 19 → 24 | 19 → 24 | 766 → 2305 | 287 → 219 | 170 → 136 |
+| alveoli | 41 k | 812 k | 19 k | 342 k | 29 → 33 | 29 → 30 | 1041 → 1623 | 216 → 316 | 82 → 198 |
+| barrier | 95 k | 137 k | 64 k | 105 k | 25 → 22 | 25 → 22 | 1135 → 2143 | 196 → 190 | 156 → 146 |
+| circulation | 147 k | 296 k | 93 k | 157 k | 52 → 54 | 52 → 54 | 858 → 1766 | 60 → 66 | 46 → 46 |
+| muscle | 201 k | 189 k | 108 k | 101 k | 115 → 107 | 70 → 62 | 666 → 2090 | 453 → 246 | 306 → 133 |
+| mito | 82 k | 67 k | 40 k | 33 k | 44 → 41 | 38 → 35 | 1166 → 1552 | 67 → 53 | 38 → 39 |
+| molecules | 40 k | 41 k | 40 k | 41 k | 157 → 158 | 157 → 158 | 795 → 1309 | 23 → 28 | 20 → 24 |
+| anaerobic | 29 k | 30 k | 26 k | 27 k | 20 → 21 | 20 → 21 | 722 → 1343 | 36 → 44 | 28 → 36 |
+| lab | 3 k | 3 k | 3 k | 3 k | 36 → 34 | 36 → 34 | 1167 → 1786 | 65 → 54 | 48 → 41 |
+
+| Measure | V1.0 | V1.1 |
+|---|---|---|
+| `dist/app.js` (minified) | 1.06 MB; 309 kB gzipped | 1.13 MB; 334 kB gzipped |
+| Time to first environment (local server, SwiftShader) | 1.4 s High, 1.3 s Low | 2.2 s High, 1.8 s Low |
+| JavaScript heap after visiting all 11 environments | 23 MB High, 21 MB Low | 73 MB High, 43 MB Low |
+| External requests at run time | None | None |
+
+### Reading the table
+
+* **V1.1 draws more triangles where the anatomy became organic.** Lungs, airways, epithelium and alveoli are now meshed from signed distance fields instead of being made from spheres and cylinders. The alveoli went from 41 k to 812 k triangles at High. Fine detail (capillaries, cell borders) is drawn by the shader, so the mesh can stay coarser. During V1.1 the alveolar mesh was coarsened from 1.22 M to 812 k triangles at High and to 342 k at Low, with no visible change (see the gallery).
+* **Where V1.1 removed overdraw, software frame time fell** even though triangles rose: epithelium 287 → 219 ms, muscle 453 → 246 ms, barrier 196 → 190 ms (High). Translucent fill boxes, see-through fibres and surplus particles were the cost, not triangles.
+* **Airway draw calls rose** (19 → 184 at High, 103 at Low). This is because the lumen is meshed in chunks so that parts out of view are skipped.
+* **Build times rose** to 1.3–2.5 s per environment on first visit, because of meshing. Each environment is built once and then cached.
+* **Low quality now does more.** Low halves or better the triangles of every large V1.1 scene: torso 49 %, airways 47 %, epithelium 51 %, alveoli 42 %. It also uses a 0.85 pixel ratio and fewer cilia, red cells and particles.
+
+## V1.1 changes that keep the app light
+
+* **Rendering and simulation pause while the tab is hidden** (Page Visibility API). Audio is suspended and resumes, and there is no time jump on return (test AT-45).
+* **Sparse SDF sampling.** 4³ blocks far from any surface are skipped, and meshing is chunked so that hidden chunks are not built.
+* **Cilia are bent in the vertex shader** (one instanced draw), not on the CPU.
+* **Hotspot markers are drawn only for the current stop.**
+* **Lighter red-cell geometry inside vessels** (18 × 6 segments at High, 14 × 6 at Low).
+
+---
+
+# V1.0 reference figures
 
 ## Download and start-up
 
@@ -55,4 +98,4 @@ Triangles and draw calls are from `renderer.info` for one frame. Build is the ti
 * All textures (cell sheets, membranes, labels) are drawn on canvases in the browser; none is downloaded. The largest (the alveolar cell sheet) is halved at Low.
 * Environments are built only when first visited.
 * Particle counts, tube segments and sphere detail fall at Low quality.
-* The biology can be paused (B). The renderer does not yet stop when the tab is hidden; browsers throttle hidden tabs anyway.
+* The biology can be paused (B). (V1.0: the renderer did not stop when the tab was hidden. Fixed in V1.1.)

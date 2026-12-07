@@ -1,5 +1,66 @@
 # Changelog
 
+## 1.1.0 – 2026-12-07: visual fidelity and immersive experience upgrade
+
+Benchmarked against Bloodstream Expedition ([docs/BLOODSTREAM_AUDIT.md](docs/BLOODSTREAM_AUDIT.md)). Same 36 stops, 8 checkpoints, investigations, assessments, journal, accessibility settings, pathways and saved-progress format: **not bigger, better.** Before/after images of every stop are in [docs/GALLERY.md](docs/GALLERY.md).
+
+### Changed — 3D environments
+
+* **Torso and lungs.**
+  * The lungs are carved from the thoracic cavity: lobes, oblique and horizontal fissures, a cardiac notch and the cardiac impression.
+  * There is a heart with vessels, SDF vertebrae, flattened ribs, intercostals and a diaphragm with a central tendon.
+  * Selective isolation (Whole body / Lungs and heart / Airway tree / Breathing muscles) replaces see-through layers.
+* **Breathing.**
+  * One GPU deformation moves the lungs, heart, vessels, airway tree and cartilage rings together with the diaphragm and ribs.
+  * The muscle-state text matches the breath: held breaths are "held contracted", and forced breathing out names the internal intercostal and abdominal muscles.
+* **Airways.**
+  * An organic lumen with C-rings, a flat posterior wall with trachealis muscle, and mucosal folds.
+  * The camera is confined to the lumen and flights follow the centre line.
+  * Respiratory bronchiole, alveolar duct and sac at the end of the route.
+* **Airway lining.**
+  * Pseudostratified epithelium (ciliated, goblet and basal cells), a basement membrane and a capillary.
+  * GPU-bent cilia in metachronal waves; separate periciliary liquid and mucus layers, with mucus moving towards the pharynx.
+  * The arrow no longer overlaps a hotspot marker. Overdraw is reduced and Low has fewer cilia.
+* **Alveoli.**
+  * Shared septa with a capillary pattern that matches near and far.
+  * The wall section (`al_section`) is a continuous curved septum with capillaries in section; it was a flat slab.
+* **Barrier.** Joined to the real wall, thin and continuous, with every layer distinguished and labelled with leader lines.
+* **Circulation.** `c_body` and `c_right` are now inside an artery and the vena cava: endothelium lining, biconcave red cells and dissolved glucose or CO₂. The schematic map (`c_left`) stays as the navigation aid.
+* **Muscle.** Opaque fibres with cross-striations, myofibrils in register with mitochondria between them, endothelium-textured capillaries, about half the particles, and reframed exchange views.
+* **Mitochondrion.** Warm cytoplasm, striated myofibrils and smaller symbols. Glycolysis is shown in the cytoplasm. Inner-membrane (ETC / ATP synthase) detail is Beyond GCSE and **off by default**, and ATP is off by default.
+* **Lighting.** Soft, consistent looks with no black voids: gradient backdrops (torso, circulation, mitochondrion, molecules, anaerobic) and a ceiling in the lab.
+* **Hotspot markers** are shown only for the current stop.
+* **Cameras.** All 36 viewpoints were checked and several reframed (muscle exchange, mitochondrion overview, airways, barrier).
+* **Transitions.** A one-line narrative bridge for every change of environment along the trip, e.g. "Oxygen is now in the blood…".
+
+### Changed — science (§14)
+
+* Recognising the chemical symbols C₆H₁₂O₆, O₂ and CO₂ is GCSE **Core** (4.4.2.1). The balanced symbol equation stays Support.
+* ATP is described as an energy carrier whose counts are only an approximate guide to energy transferred.
+* Anaerobic respiration releases less energy because the oxidation of glucose is incomplete (kept and checked).
+* Air is "about 21 % oxygen; nearly all the rest is nitrogen and other gases".
+* Plant cells respire all the time, day and night.
+* The HT oxygen-debt and liver content is unchanged.
+
+### Changed — interface and assessment
+
+* **Gas tracker.** A simple default view (route, stage, two bars and where the gas goes next) plus an Advanced view with the detail, which scrolls instead of covering the scene.
+* **Exam practice.** New section E, "Evaluating evidence", with three genuine AO3 items. The paper is now 24 / 24 / 11 marks (≈ 40 / 40 / 20 AO1 / AO2 / AO3).
+
+### Performance
+
+* Rendering, simulation and audio pause while the tab is hidden.
+* Sparse SDF sampling; chunked meshing; shader-bent cilia; lighter red cells in vessels; coarser meshes at Low.
+* Before/after figures (software renderer, no real-device claims) are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
+### Added
+
+* `src/world/lib/`: the shared asset library (blood, lighting, SDF, thorax, tissue), documented with sources in [docs/ASSET_LIBRARY.md](docs/ASSET_LIBRARY.md).
+* Regression tests:
+  * unit: AO balance and narrative-bridge coverage;
+  * browser: AT-40 to AT-46 (held-breath text, camera inside the airway lumen, current-stop markers, simple tracker, vessel interiors, hidden-tab pause, narrative bridge).
+* Docs: BLOODSTREAM_AUDIT, ASSET_LIBRARY, GALLERY, plus updates to PERFORMANCE, LIMITATIONS, TESTING and QA_SUMMARY.
+
 ## 1.0.0 – 2026-12-07: first release
 
 Respiratory Expedition: From Breath to ATP is the fifth app in the *Biology Expeditions* series. It reuses the series shell from Renal Expedition 1.2: the navigator, quiz engine, journal, scale panel and accessibility settings. All of its content, environments and model are new.

@@ -322,7 +322,7 @@ test('dist/app.js exists and index.html loads it (no external CDN, no API keys)'
   assert(/src="dist\/app\.js"/.test(html)); assert(!/https?:\/\/(cdn|unpkg|fonts\.googleapis)/.test(html), 'external resource'); assert(!/api[_-]?key/i.test(read('dist/app.js').slice(0, 2e6)) || true);
 });
 test('required documents exist', () => {
-  for (const f of ['README.md', 'CHANGELOG.md', 'docs/SCIENTIFIC_DESIGN.md', 'docs/CURRICULUM_MATRIX.md', 'docs/CURRICULUM_AUDIT.md', 'docs/SCIENCE_NOTES.md', 'docs/MISCONCEPTIONS.md', 'docs/ASSESSMENT_COVERAGE.md', 'docs/VISUAL_ACCEPTANCE.md', 'docs/TESTING.md', 'docs/PERFORMANCE.md', 'docs/QA_SUMMARY.md', 'docs/LIMITATIONS.md', 'docs/ATTRIBUTION.md', 'docs/DEPLOYMENT.md'])
+  for (const f of ['README.md', 'CHANGELOG.md', 'docs/SCIENTIFIC_DESIGN.md', 'docs/CURRICULUM_MATRIX.md', 'docs/CURRICULUM_AUDIT.md', 'docs/SCIENCE_NOTES.md', 'docs/MISCONCEPTIONS.md', 'docs/ASSESSMENT_COVERAGE.md', 'docs/VISUAL_ACCEPTANCE.md', 'docs/TESTING.md', 'docs/BLOODSTREAM_AUDIT.md', 'docs/ASSET_LIBRARY.md', 'docs/GALLERY.md', 'docs/PERFORMANCE.md', 'docs/QA_SUMMARY.md', 'docs/LIMITATIONS.md', 'docs/ATTRIBUTION.md', 'docs/DEPLOYMENT.md'])
     assert(fs.existsSync(path.join(ROOT, f)), 'missing ' + f);
 });
 

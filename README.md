@@ -21,6 +21,16 @@ A **KS3 pathway** covers the breathing mechanism and the bell-jar model. **Advan
 * Deployable as-is on GitHub Pages, using relative paths only (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 * Falls back to a clear message if WebGL is unavailable; `?quality=low` gives a lighter scene.
 
+**Version 1.1** is a visual-fidelity upgrade benchmarked against Bloodstream Expedition, with the same 36 stops and the same content scope. Changes:
+
+* anatomical lungs and an organic airway lumen;
+* a ciliated epithelium and a continuous air–blood barrier;
+* vessel interiors and striated muscle;
+* soft lighting, narrative transitions and a simpler gas tracker;
+* corrected science wording and an exam paper balanced to about 40/40/20 AO.
+
+See the [changelog](CHANGELOG.md) and the [before/after gallery](docs/GALLERY.md).
+
 ## What pupils do
 
 * **The route: 36 stops in 8 checkpoints.**
@@ -156,6 +166,7 @@ node scripts/gen-docs.mjs
 * [Misconceptions](docs/MISCONCEPTIONS.md) and [assessment coverage](docs/ASSESSMENT_COVERAGE.md), both generated from the code.
 * [Visual acceptance](docs/VISUAL_ACCEPTANCE.md), [testing](docs/TESTING.md), [performance](docs/PERFORMANCE.md) and the [QA summary](docs/QA_SUMMARY.md).
 * [Limitations](docs/LIMITATIONS.md), [attribution](docs/ATTRIBUTION.md) and [deployment](docs/DEPLOYMENT.md).
+* V1.1: [audit against Bloodstream](docs/BLOODSTREAM_AUDIT.md), [shared asset library](docs/ASSET_LIBRARY.md) and [before/after gallery](docs/GALLERY.md).
 * [Changelog](CHANGELOG.md).
 
 ## Licence

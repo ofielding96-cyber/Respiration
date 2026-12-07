@@ -196,6 +196,49 @@ export async function runBrowser({ ROOT, atest, assert, HOTSPOTS, STOPS }) {
       const r = await ev(() => { const t = document.querySelector('#toasts .toast.small'); if (!t) return null; const b = t.querySelector('.toast-x'); const ok = !!b && !!b.getAttribute('aria-label'); b && b.click(); return { ok, gone: !document.body.contains(t) }; });
       assert(r && r.ok, 'no small dismissible scale toast'); assert(r.gone, 'toast not dismissed');
     });
+    // ---------------- V1.1 regression tests
+    await atest('AT-40 V1.1 a breath held at 60 % is described as held by CONTRACTED muscles, never as relaxed', async () => {
+      await ev(() => window.__expedition.travelToId('m_inhale')); await pg.waitForTimeout(3500); await ev(() => { const a = window.__expedition; if (a.nav.flight) a.nav.skipFlight(); }); await pg.waitForTimeout(600);
+      const t = await ev(async () => { const env = window.__expedition.world.current; env.set('hold', 0.6); await new Promise(r => setTimeout(r, 1200)); const s = document.getElementById('env-ctrl').textContent; env.set('hold', null); return s; });
+      assert(/held CONTRACTED/.test(t) && !/Held at 60 %: [^.]*relaxed/.test(t), t.slice(0, 300));
+    });
+    await atest('AT-41 V1.1 airway cameras stay inside the lumen at every airway stop and through a flight', async () => {
+      const out = [];
+      for (const id of ['a_trachea', 'a_bronchi', 'a_bronchiole', 'a_terminal']) {
+        await ev((id) => window.__expedition.travelToId(id), id); await pg.waitForTimeout(3000);
+        const r = await ev(async () => { const a = window.__expedition, env = a.world.current; let worst = 0; for (let i = 0; i < 40; i++) { if (env.lumenCheck) worst = Math.max(worst, env.lumenCheck(a.camera.position)); await new Promise(r => setTimeout(r, 100)); } return { env: env.id, worst }; });
+        if (r.env !== 'airways' || !(r.worst < 0.75)) out.push(`${id}: ${JSON.stringify(r)}`);
+      }
+      assert(!out.length, out.join('; '));
+    });
+    await atest('AT-42 V1.1 only the current stop\'s hotspot markers are shown', async () => {
+      await ev(() => window.__expedition.travelToId('al_duct')); await pg.waitForTimeout(3500);
+      const r = await ev(() => { const h = window.__expedition.hotspots, stop = window.__expedition.currentStopDef().id; return h.items.filter(it => it.visible && it.btn && !it.btn.hidden).map(it => it.def.stop).filter(s => s !== stop); });
+      assert(!r.length, 'markers from other stops: ' + r.join(','));
+    });
+    await atest('AT-43 V1.1 the gas tracker opens in its simple view; the advanced view holds the detail', async () => {
+      await ev(() => { const a = window.__expedition; a.tracker.setDetail(false); a.travelToId('c_body'); }); await pg.waitForTimeout(3500);
+      const r = await ev(() => { const t = document.getElementById('tracker'), det = document.getElementById('tracker-detail'); const vis = (e) => e && !e.closest('[hidden]') && e.offsetParent !== null;
+        return { meters: t.querySelectorAll('[role=meter]').length, insightShown: [...t.querySelectorAll('.tr-insight')].some(vis), detHidden: det.hidden, h: t.getBoundingClientRect().height, vh: innerHeight }; });
+      assert(r.meters === 2 && !r.insightShown && r.detHidden, JSON.stringify(r)); assert(r.h < r.vh * 0.4, 'simple tracker too tall: ' + JSON.stringify(r));
+    });
+    await atest('AT-44 V1.1 c_body and c_right are seen from inside a vessel (camera inside the lumen haze)', async () => {
+      const out = [];
+      for (const id of ['c_body', 'c_right']) { await ev((id) => window.__expedition.travelToId(id), id); await pg.waitForTimeout(3500);
+        const r = await ev(() => { const a = window.__expedition; return { x: a.camera.position.x, fog: a.scene.fog.color.getHex() }; }); if (!(r.x > 250 && r.fog === 0x4a1418)) out.push(id + ' ' + JSON.stringify(r)); }
+      assert(!out.length, out.join('; '));
+    });
+    await atest('AT-45 V1.1 rendering pauses while the tab is hidden and resumes when shown', async () => {
+      const r = await ev(async () => { const set = (v) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); };
+        set(true); const p1 = window.__paused(); set(false); await new Promise(r => setTimeout(r, 300)); const p2 = window.__paused(); delete document.hidden; return { p1, p2 }; });
+      assert(r.p1 === true && r.p2 === false, JSON.stringify(r));
+    });
+    await atest('AT-46 V1.1 a change of environment shows a narrative bridge during the transition', async () => {
+      await ev(() => window.__expedition.travelToId('br_hb')); await pg.waitForTimeout(4000);
+      await ev(() => window.__expedition.travelToId('c_left')); await pg.waitForTimeout(700);
+      const t = await ev(() => { const e = document.getElementById('transition-story'); return e && !e.hidden ? e.textContent : ''; });
+      assert(/pulmonary vein/i.test(t), 'no bridge text: ' + t); await pg.waitForTimeout(3000);
+    });
     await atest('AT-22 no runtime errors were logged during the whole walkthrough', async () => { assert(!errs.length, errs.join(' | ')); });
   } finally { await browser.close(); srv.close(); }
 }

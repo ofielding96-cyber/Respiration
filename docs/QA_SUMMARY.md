@@ -1,4 +1,46 @@
-# QA summary — Respiratory Expedition 1.0.0
+# QA summary — Respiratory Expedition 1.1.0
+
+Date: 7 December 2026. Details of each test are in [TESTING.md](TESTING.md); measurements are in [PERFORMANCE.md](PERFORMANCE.md); before/after images of every stop are in [GALLERY.md](GALLERY.md).
+
+## V1.1 — what was checked
+
+| Area | Method | Result |
+|---|---|---|
+| Model, content, curriculum, progress, build | `npm test`: automated checks, including two new V1.1 checks (AO balance, narrative bridges) | 59 / 59 pass |
+| Behaviour in a browser | `npm test -- --browser`: acceptance tests in headless Chromium, including seven new V1.1 regression tests (AT-40 to AT-46) | 32 / 32 pass (91 / 91 overall) |
+| All 36 cameras (§18) | Every stop screenshotted at 1280 × 800 High and inspected by eye; reframed where needed | Done: muscle exchange views, mitochondrion overview, alveolar section, lab hotspot moved off the sign |
+| Low quality | Alveoli, airways and other heavy scenes captured at `quality=low` and inspected | Renders correctly; triangles about half of High |
+| Before/after | Every V1.0 stop screenshot paired with its V1.1 screenshot | 36 pairs in `docs/gallery/` |
+| Performance | `tests/visual/perf.mjs` High and Low, before and after | Recorded in PERFORMANCE.md. Software renderer only; no real-device claim |
+
+### V1.0 known issues: status in V1.1
+
+| V1.0 issue | V1.1 status |
+|---|---|
+| The e_cilia arrow passed close to a hotspot marker | **Fixed.** The arrow was raised and the anchor moved |
+| Large gas symbols near the camera at mu_o2 / mu_co2 | **Fixed.** New oblique viewpoints and about half the particles |
+| A hotspot over the lab sign's subtitle | **Fixed.** The anchor was moved beside the monitor |
+| Renderer kept running in a hidden tab | **Fixed.** It pauses (AT-45) |
+| Exam practice AO balance 44 / 44 / 11 % | **Fixed.** Now 41 / 41 / 19 % with genuine AO3 items |
+| Draw calls above budget (torso, molecules, muscle) | Unchanged for molecules (157). Airways now uses 184 at High because of chunked meshing. Recorded, not fixed |
+
+### V1.1 known issues
+
+1. **Heavier meshes.** The organic anatomy raises triangle counts (alveoli 812 k at High, 342 k at Low) and first-visit build time (up to about 2.5 s with a software renderer). This should be checked on real school devices.
+2. **The al_duct far wall** shows the capillary pattern as a regular texture. It reads well at the guided viewpoint but looks repetitive if the pupil flies far away.
+3. **c_left stays schematic** by design: it is the navigation aid, and the vessel interiors are at c_body and c_right.
+
+### Not tested (unchanged from V1.0)
+
+The V1.0 list in §5 below still applies to V1.1:
+
+* only Chromium was used;
+* only software WebGL was used;
+* there was no screen reader, no touch input and no classroom trial.
+
+---
+
+# QA summary — Respiratory Expedition 1.0.0 (for reference)
 
 Date: 7 December 2026. Details of each test are in [TESTING.md](TESTING.md); measurements are in [PERFORMANCE.md](PERFORMANCE.md).
 

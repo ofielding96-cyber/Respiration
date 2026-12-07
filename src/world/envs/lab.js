@@ -93,7 +93,7 @@ export function buildLab(ctx) {
     lab_bike: vp([1.9, 1.5, 0.9], [0.2, 1.15, -1.5]),
     lab_recover: vp([2.4, 1.6, 0.4], [0.9, 1.35, -1.6])
   };
-  env.anchors = { participant: V(-0.7, 1.95, -1.2), screen: V(1.1, 1.92, -1.5), bike: V(-0.6, 0.55, -0.9), mask: V(-0.3, 1.62, -1.0), strap: V(-0.75, 1.3, -1.0), legs: V(-0.75, 0.75, -0.9), bench: V(-3.2, 1.1, -3.0) };
+  env.anchors = { participant: V(-0.7, 1.95, -1.2), screen: V(1.78, 1.55, -1.45), bike: V(-0.6, 0.55, -0.9), mask: V(-0.3, 1.62, -1.0), strap: V(-0.75, 1.3, -1.0), legs: V(-0.75, 0.75, -0.9), bench: V(-3.2, 1.1, -3.0) };
   env.hsRange = 12;
   return env;
 }
