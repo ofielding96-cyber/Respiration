@@ -671,3 +671,4 @@ html.high-contrast .tr-track { border-color: #fff; }
 .tr-act { color: var(--muted); font-size: .72rem; }
 .tr-mini { width: 100%; height: auto; margin: 4px 0; }
 .tr-mini .ch-tick { font-size: 9px; }
+#tracker.detail .tr-detail { max-height: 38vh; overflow-y: auto; } /* V1.1: advanced view scrolls; never covers the scene */

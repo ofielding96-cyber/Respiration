@@ -51,7 +51,7 @@ export class Tracker {
     this.detail = app.settings.get('trackerDetail') === true;
     this.live = h('div', { class: 'sr-only', 'aria-live': 'polite' });
     this.body = h('div', { class: 'tr-body', id: 'tracker-body' });
-    this.expandBtn = h('button', { class: 'btn small tr-expand', 'data-act': 'expand', 'aria-expanded': String(this.detail), 'aria-controls': 'tracker-detail', onclick: () => this.setDetail(!this.detail) }, this.detail ? 'Less ▴' : 'Details ▾');
+    this.expandBtn = h('button', { class: 'btn small tr-expand', 'data-act': 'expand', 'aria-expanded': String(this.detail), 'aria-controls': 'tracker-detail', onclick: () => this.setDetail(!this.detail) }, this.detail ? 'Simple view ▴' : 'Advanced view ▾');
     this.toggle = h('button', { class: 'icon-btn', 'aria-expanded': 'true', 'aria-controls': 'tracker-body', title: 'Collapse or open the gas tracker', 'aria-label': 'Collapse or open the gas tracker', onclick: () => this.setOpen(this.body.hidden) }, '–');
     this.el = h('aside', { id: 'tracker', class: 'panel', 'aria-label': 'Gas tracker' },
       h('div', { class: 'panel-head' }, h('h3', {}, 'Gas tracker'), this.toggle), this.body, this.live);
@@ -66,7 +66,7 @@ export class Tracker {
   setDetail(on) {
     this.detail = !!on; this.app.settings.set('trackerDetail', this.detail);
     if (this.detail) this.app.store.flag('trackerView', true);
-    this.expandBtn.setAttribute('aria-expanded', String(this.detail)); this.expandBtn.textContent = this.detail ? 'Less ▴' : 'Details ▾';
+    this.expandBtn.setAttribute('aria-expanded', String(this.detail)); this.expandBtn.textContent = this.detail ? 'Simple view ▴' : 'Advanced view ▾';
     const d = this.body.querySelector('#tracker-detail'); if (d) { d.hidden = !this.detail; if (this.detail && d.scrollIntoView) d.scrollIntoView({ block: 'nearest' }); }
     this.el.classList.toggle('detail', this.detail);
   }
@@ -101,7 +101,9 @@ export class Tracker {
       order.map((id, i) => { const s = STAGES.find(x => x.id === id); return h('li', { class: i === idx ? 'on' : i < idx ? 'past' : '', title: s.name, 'aria-current': i === idx ? 'step' : null }, h('span', { class: 'sr-only' }, s.name)); })),
       h('p', { class: 'tr-stage' }, h('strong', {}, D.stage.name), h('span', { class: 'tr-act' }, w > 0 ? ` · exercise (${Math.round(T.o2.rate * 10) / 10}× resting rate)` : ' · at rest')));
     // compact bars: concentration of each gas here, relative to its highest value on the route
-    const bars = h('div', { class: 'tr-bars' }, h('p', { class: 'tr-denom small' }, 'How concentrated each gas is here (bar full = its highest value on the route).'));
+    // V1.1: the default view is deliberately simple (route, where you are, two bars, where the gas goes next); everything
+    // else moves to the advanced view so the panel stays small and does not cover the 3D scene.
+    const bars = h('div', { class: 'tr-bars', title: 'How concentrated each gas is here (bar full = its highest value on the route)' });
     ['o2', 'co2'].forEach(id => {
       const p = T[id].p, pc = Math.min(100, 100 * p / MAX[id]);
       bars.append(h('div', { class: `tr-bar-row tr-${id}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(pc)), 'aria-valuetext': `${NAME[id]}: ${Math.round(pc)} % of its highest value on the route (${fmt(p)} kPa)` },
@@ -113,11 +115,13 @@ export class Tracker {
     const G = T[gas];
     const nextTxt = gas === 'o2' ? (G.next ? G.nextName : 'used here – it reacts with glucose and becomes part of water molecules')
       : (stage === 'atmosphere' ? 'breathed out into the atmosphere' : prevName(stage));
-    b.append(...[h('p', { class: 'tr-next' }, subIcon(gas, 13), ' ', h('strong', {}, NAME[gas]), ' goes next to: ', nextTxt, '.'),
+    b.append(h('p', { class: 'tr-next' }, subIcon(gas, 13), ' ', h('strong', {}, NAME[gas]), ' goes next to: ', nextTxt, '.'));
+    const extra = [h('p', { class: 'tr-denom small' }, 'Bars: how concentrated each gas is here (bar full = its highest value on the route).'),
       T.o2.saturation != null ? h('p', { class: 'tr-next' }, 'Haemoglobin is ', h('strong', {}, `${Math.round(T.o2.saturation * 100)} %`), ' loaded with oxygen here.') : null,
-      T.glucose ? h('p', { class: 'tr-next' }, subIcon('glucose', 13), ' Glucose is here too (', stage === 'cell' || stage === 'mito' ? 'used in respiration' : 'carried in the plasma', ').') : null].filter(Boolean));
-    // detail
+      T.glucose ? h('p', { class: 'tr-next' }, subIcon('glucose', 13), ' Glucose is here too (', stage === 'cell' || stage === 'mito' ? 'used in respiration' : 'carried in the plasma', ').') : null].filter(Boolean);
+    // advanced view
     const det = h('div', { class: 'tr-detail', id: 'tracker-detail' }); det.hidden = !this.detail;
+    det.append(...extra, h('p', { class: 'tr-insight small' }, insight(stage, gas, T)));
     det.append(h('div', { class: 'tr-mini', html: profileSVG(D.prof, stage) }));
     const M = D.m;
     det.append(h('table', { class: 'tr-table small' }, h('caption', { class: 'sr-only' }, 'The whole body in one minute'),
@@ -128,8 +132,7 @@ export class Tracker {
         row('Glucose used', M.glucose.total, false), row('Water made by respiration', M.water.made, false), M.lactic.made > 0 ? row('Lactic acid made (anaerobic)', M.lactic.made, false) : null)));
     det.append(h('p', { class: 'tr-note small muted' }, `Partial pressure is a measure of concentration used for gases (Beyond GCSE). Here: O₂ ${fmt(T.o2.p)} kPa, CO₂ ${fmt(T.co2.p)} kPa. Gases always diffuse from higher to lower partial pressure. Aerobic respiration: ${REACTIONS.aerobic.word}.`));
     det.append(h('p', { class: `tr-check small ${D.ok ? 'ok' : 'bad'}` }, D.ok ? '✓ Conservation check: oxygen in = oxygen out + oxygen used; carbon from glucose = carbon in CO₂ (+ lactic acid).' : '⚠ Model conservation check failed.'));
-    b.append(h('div', { class: 'tr-foot' }, this.expandBtn, h('span', { class: `tr-ok small ${D.ok ? 'ok' : 'bad'}`, title: 'Model conservation check (details in the expanded view)' }, D.ok ? '✓ conserved' : '⚠ check failed')), det,
-      h('p', { class: 'tr-insight small' }, insight(stage, gas, T)));
+    b.append(h('div', { class: 'tr-foot' }, this.expandBtn, D.ok ? null : h('span', { class: 'tr-ok small bad' }, '⚠ check failed')), det);
     this.el.classList.toggle('detail', this.detail);
   }
 }

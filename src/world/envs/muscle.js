@@ -106,8 +106,8 @@ export function buildMuscle(ctx) {
   env.onEnterVp = (id) => { env.set('gas', id === 'mu_co2' ? 'co2' : id === 'mu_o2' ? 'o2' : 'all'); };
   env.vps = {
     mu_tissue: vp([70, 40, 95], [0, -4, 0]),
-    mu_o2: vp([34, -3.6, 3.2], [0, -5.5, 0]),
-    mu_co2: vp([-34, -3.6, 3.2], [0, -5.5, 0]),
+    mu_o2: vp([20, -1, 15], [0, -4.5, 0]),
+    mu_co2: vp([-20, -1, 15], [0, -4.5, 0]),
     mu_fibre: vp([14, B.y + 10, B.z + 34], [B.x1 - 2, B.y, B.z])
   };
   env.anchors = {
