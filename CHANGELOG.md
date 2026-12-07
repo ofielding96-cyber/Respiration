@@ -3,6 +3,11 @@
 ## 1.1.1 – 2026-12-07: answer positions
 
 ### Fixed
+- Exam practice review (all 25 questions checked):
+  - Q A1 said the trachea is “found in the lungs”; it now asks what is found *inside* the lungs (bronchi, bronchioles and alveoli).
+  - The six-mark pulse question said each pulse was counted for 15 s and multiplied by 4, but some values (e.g. 74, 101) are not multiples of 4. The table now uses values that method can produce, and the model answer no longer says *every* pulse fell (student D's did not).
+  - Q E2 said the yeast results were measured once, but the table was captioned “mean values”. It now has its own table captioned as one trial at each temperature.
+  - Three wrong-answer feedback messages that just said “No.” now explain why.
 - Multiple-choice answers: the correct option was always **A**, because every question is written with the right answer first. The quiz now shows the options in a fixed order per question, with the correct answer spread across A–D (109 questions: A 22, B 35, C 30, D 22). The order is the same on every visit, so saved answers are unaffected. A unit test checks the spread.
 
 ## 1.1.0 – 2026-12-07: visual fidelity and immersive experience upgrade
