@@ -53,10 +53,10 @@ one another.
 
 | Spec | Statement (summarised) | Class | Checkpoint / stops | Hotspots | Assessment |
 |---|---|---|---|---|---|
-| 4.1.3.1 | Diffusion is net movement down a concentration gradient; factors: gradient, temperature, surface area | Core | 5 `br_o2`, `br_co2` | h_br_diffuse, h_br_co2 | br_q1–3, inv alveolar diffusion, xa3 |
+| 4.1.3.1 | Diffusion is net movement down a concentration gradient; factors: gradient, temperature, surface area | Core | 5 `br_o2`, `br_co2` | h_br_diffuse, h_br_co2 | cr_q1–3, inv alveolar diffusion, xa3 |
 | 4.1.3.1 | Exchange surfaces: large SA, thin membrane, efficient blood supply, ventilated | Core | 4 `al_*`, 3 `a_terminal` | h_al_sa, h_al_thin, h_al_cap, h_a_ventilate | al_q1–4, x6_alv, inv2 |
 | 4.1.3.1 | Calculate and compare SA:V ratios (MS 1c, 5c) | Core | 4 `al_duct` | h_al_sa | al_q3 (calc), xb2 |
-| 4.1.3.1 | Lungs, gills, small intestine, roots and leaves are adapted for exchange | Core | Exchange comparison tool | — | ex_q1–3, xa9 |
+| 4.1.3.1 | Lungs, gills, small intestine, roots and leaves are adapted for exchange | Core | Exchange comparison tool | — | xs_q1–3, xa9 |
 | 4.2.2.2 | Structure of the lungs: trachea, bronchi, alveoli, capillary network | Core | 1, 3, 4 | h_system, h_trachea_bronchi, h_a_trachea, h_a_bronchi, h_al_cluster | br1_q1, ai_q1, xa1 |
 | 4.2.2.2 | Right ventricle → lungs (gas exchange); left ventricle → body; double circulation; named vessels | Core | 6 `c_left`, `c_right`, `c_body` | h_gasx, h_c_pv, h_c_lv, h_c_arteries, h_c_vc | de_q1–3, xc1 |
 | 4.2.2.2 | Capillaries: exchange with tissues | Core | 6 `mu_tissue` | h_mu_caps | de_q4 |
@@ -77,7 +77,7 @@ one another.
 | 4.3.1.6 | Trachea and bronchi: mucus and cilia (non-specific defence) | Support | 3 `e_cilia`, `e_clear` | h_e_cilia, h_e_clear | ai_q3 (support) |
 | 4.2.2.6 | Smoking as a lifestyle risk factor | Support | 3 `e_clear` | h_e_smoke | — |
 | 4.5.3.3 | Water leaves the body via the lungs | Support | 1 `t_three` | h_air | — |
-| KS3 only | Mechanism of breathing: diaphragm, intercostals, volume and pressure | Support (KS3) | 2 | h_m_inhale, h_m_pressure, h_m_exhale | mech_q1–3, inv ventilation, inv spirometry |
+| KS3 only | Mechanism of breathing: diaphragm, intercostals, volume and pressure | Support (KS3) | 2 | h_m_inhale, h_m_pressure, h_m_exhale | me_q1–3, inv ventilation, inv spirometry |
 | — | Lobes, cardiac notch, larynx, pharynx, epiglottis, bronchioles, pneumocytes, surfactant, partial pressures, bicarbonate, ATP, glycolysis, Krebs cycle, ETC, EPOC | Beyond | all | h_lobes, h_a_terminal, h_al_type1, h_al_type2, h_br_pp, h_br_bicarb, h_mi_atp, h_mi_cristae | none count towards GCSE |
 
 ## Working scientifically and maths skills

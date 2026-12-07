@@ -1,5 +1,5 @@
 // Static figures (SVG / HTML strings) for questions and the data lab. Pure functions – no DOM – so they can be tested in Node.
-import { filtrationTable } from '../sim/renal.js';
+import { steady, INTENSITIES, yeastCO2, simulateSession, AIR } from '../sim/respiration.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
@@ -34,21 +34,41 @@ export function barChartSVG({ groups, series, yMax, yStep, yLabel, title, width 
   return s + '</svg>';
 }
 
-export const SERIES3 = [{ name: 'Blood plasma', colour: '#c0392b' }, { name: 'Filtrate', colour: '#d28e05', pattern: 'hatch' }, { name: 'Urine', colour: '#7d5fb2', pattern: 'dots' }];
-
 /** table HTML. rows: [[cells…]], head: [..] */
 export function tableHTML(head, rows, caption) {
   return `<table class="data">${caption ? `<caption>${esc(caption)}</caption>` : ''}<thead><tr>${head.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
-/** the model's healthy filtration data (rounded), used by questions and the data lab so they always agree */
-export function filtrationData(adh) {
-  return filtrationTable(adh).map(r => ({ ...r, plasma: +r.plasma.toFixed(1), filtrate: +r.filtrate.toFixed(1), urine: +r.urine.toFixed(1) }));
+// ------------------------------------------------------------------------------------------------ respiration data
+// Every figure is generated from the shared model (sim/respiration.js), so questions, investigations and the lab agree.
+// All participant data are SIMULATED for a fictional participant.
+
+/** steady-state readings at each exercise intensity (rounded) */
+export function exerciseData() {
+  return ['rest', 'light', 'moderate', 'vigorous'].map(id => { const s = steady(INTENSITIES[id].w); return { id, name: INTENSITIES[id].name, hr: Math.round(s.hr), br: Math.round(s.br), tv: +s.tv.toFixed(1), ve: +(s.br * s.tv).toFixed(1) }; });
 }
-export const FILTRATION_TABLE_HTML = () => tableHTML(['Substance', 'Blood plasma (g/dm³)', 'Filtrate (g/dm³)', 'Urine (g/dm³)'],
-  filtrationData().filter(r => r.id !== 'protein').map(r => [r.name, r.plasma, r.filtrate, r.urine]), 'Concentrations in a healthy person (model values)');
-export const FILTRATION_BAR_SVG = () => barChartSVG({ title: 'Concentration in plasma, filtrate and urine', yLabel: 'Concentration (g/dm³)', yMax: 18, yStep: 2,
-  groups: filtrationData().filter(r => r.id !== 'protein').map(r => ({ label: r.name.replace(' (sodium)', ''), values: [r.plasma, r.filtrate, r.urine] })), series: SERIES3 });
+export const EXERCISE_TABLE_HTML = () => tableHTML(['Activity', 'Heart rate (beats/min)', 'Breathing rate (breaths/min)', 'Breath volume (dm³)'],
+  exerciseData().map(r => [r.name, r.hr, r.br, r.tv]), 'Simulated data for one fictional participant (steady state)');
+
+/** CO2 collected by yeast in 10 minutes at each temperature (5 % glucose): the model's mean values to 1 d.p. */
+export const YEAST_TEMPS = [10, 20, 30, 35, 40, 50];
+export const yeastData = () => YEAST_TEMPS.map(T => ({ T, co2: +yeastCO2(T, 5).toFixed(1) }));
+export const YEAST_TABLE_HTML = () => tableHTML(['Temperature (°C)', 'Volume of CO₂ in 10 minutes (cm³)'], yeastData().map(r => [r.T, r.co2]), 'Yeast fermentation model (mean values)');
+
+/** inhaled vs exhaled air composition */
+export const AIR_TABLE_HTML = () => tableHTML(['Gas', 'Inhaled air (%)', 'Exhaled air (%)'],
+  [['Oxygen', AIR.inhaled.o2, AIR.exhaled.o2], ['Carbon dioxide', AIR.inhaled.co2, AIR.exhaled.co2], ['Nitrogen (and other gases)', 79, 80]], 'Approximate composition of dry air');
+export const AIR_BAR_SVG = () => barChartSVG({ title: 'Oxygen and carbon dioxide in inhaled and exhaled air', yLabel: 'Percentage of the air (%)', yMax: 25, yStep: 5,
+  groups: [{ label: 'Oxygen', values: [AIR.inhaled.o2, AIR.exhaled.o2] }, { label: 'Carbon dioxide', values: [AIR.inhaled.co2, AIR.exhaled.co2] }],
+  series: [{ name: 'Inhaled air', colour: '#338ced' }, { name: 'Exhaled air', colour: '#e76624', pattern: 'hatch' }] });
+
+/** 1 min rest, 5 min vigorous, 15 min recovery: the lactic acid curve used in the exam */
+export function lactateSeries() {
+  const s = simulateSession([{ w: 0, min: 1 }, { w: 0.85, min: 5 }, { w: 0, min: 15 }]);
+  return s.filter((_, i) => i % 2 === 1).map(p => [p.t, +p.lactate.toFixed(2)]);
+}
+export const LACTATE_SVG = () => lineChartSVG({ title: 'Lactic acid in the blood (simulated)', series: [{ name: 'Lactic acid', colour: '#e76624', points: lactateSeries() }],
+  xMax: 21, xStep: 3, yMax: 5, yStep: 1, yLabel: 'Lactic acid (mmol/dm³)', xLabel: 'Time / minutes (exercise from 1 to 6 min)' });
 
 /** Feedback-on / feedback-off line colours (validated for colour-vision deficiency on the dark panel surface); off is also dashed. */
 export const LINE2 = [{ colour: '#338ced', dash: '' }, { colour: '#e76624', dash: '6 4' }];
