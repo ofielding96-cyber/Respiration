@@ -121,7 +121,7 @@ export function buildAlveoli(ctx) {
   fine.map((v, x, y, z) => solidAt(x, y, z));
   segs.forEach(([a, b]) => { if (!used.has(Math.min(a, b) + '_' + Math.max(a, b))) fine.roundCone(nodes[a].c, nodes[b].c, capR, capR, { k: 0.28 }); });
   // vertex colour: capillary bulges (in front of the plain wall) are red with blood; the gaps between them are pale
-  const gapC = new THREE.Color(0xf0d4d6), capC = new THREE.Color(0xd0646e), tmpC = new THREE.Color();
+  const gapC = new THREE.Color(0xe8b8bc), capC = new THREE.Color(0xc8626e), tmpC = new THREE.Color();
   const fineGeo = filterTris(fine.mesh({ smooth: 1, colour: (x, y, z) => { const a = airAt(x, y, z); const k = Math.min(1, Math.max(0, (-a - 0.03) / 0.2)) ** 0.8; tmpC.copy(gapC).lerp(capC, k); return [tmpC.r, tmpC.g, tmpC.b]; } }), (x, y, z) => inFine(x, y, z, fb));
   // aDet = 1 on A's own inner surface (real 3D capillaries); elsewhere in the fine box the shared wall pattern is used
   { const p = fineGeo.attributes.position.array, det = new Float32Array(p.length / 3);
@@ -139,9 +139,9 @@ export function buildAlveoli(ctx) {
 
   // ---------------------------------------------------------------- air in alveolus A (symbols): O2, CO2 and N2 moving at random
   const box = { min: cA.clone().addScalar(-6), max: cA.clone().addScalar(6) };
-  const o2 = randomWalkers({ id: 'o2', n: low ? 8 : 14, size: 0.38, box, axis: 2, dir: 1, jitter: 2.2, drift: 0, rand });
-  const co2 = randomWalkers({ id: 'co2', n: low ? 3 : 6, size: 0.38, box, axis: 2, dir: -1, jitter: 2.2, drift: 0, rand });
-  const n2 = randomWalkers({ id: 'n2', n: low ? 14 : 28, size: 0.32, box, axis: 2, dir: 1, jitter: 2.2, drift: 0, rand });
+  const o2 = randomWalkers({ id: 'o2', n: low ? 8 : 14, size: 0.38, clear: 4.5, box, axis: 2, dir: 1, jitter: 2.2, drift: 0, rand });
+  const co2 = randomWalkers({ id: 'co2', n: low ? 3 : 6, size: 0.38, clear: 4.5, box, axis: 2, dir: -1, jitter: 2.2, drift: 0, rand });
+  const n2 = randomWalkers({ id: 'n2', n: low ? 14 : 28, size: 0.32, clear: 4.5, box, axis: 2, dir: 1, jitter: 2.2, drift: 0, rand });
   [o2, co2, n2].forEach(w => { w.recycle = false; G.add(w.mesh); });
 
   // ---------------------------------------------------------------- where the magnified section is taken from: a marker on A's wall

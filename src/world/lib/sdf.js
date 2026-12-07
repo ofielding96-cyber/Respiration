@@ -102,10 +102,16 @@ export class SDFGrid {
     const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
     const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
     const val = new Float32Array(8);
-    for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-      const o = i + nx * (j + ny * k); let mask = 0;
-      for (let c = 0; c < 8; c++) { const v = d[o + C[c][0] * sx + C[c][1] * sy + C[c][2] * sz]; val[c] = v; if (v < 0) mask |= 1 << c; }
-      if (mask === 0 || mask === 255) continue;
+    const OFF = C.map(([a, b, c]) => a * sx + b * sy + c * sz);
+    for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) {
+      const row = nx * (j + ny * k);
+      for (let i = 0; i < nx - 1; i++) {
+      const o = row + i;
+      // fast reject: all eight corners on the same side (most cells)
+      const s0 = d[o] < 0;
+      if (s0 === (d[o + 1] < 0) && s0 === (d[o + sy] < 0) && s0 === (d[o + sy + 1] < 0) && s0 === (d[o + sz] < 0) && s0 === (d[o + sz + 1] < 0) && s0 === (d[o + sy + sz] < 0) && s0 === (d[o + sy + sz + 1] < 0)) continue;
+      let mask = 0;
+      for (let c = 0; c < 8; c++) { const v = d[o + OFF[c]]; val[c] = v; if (v < 0) mask |= 1 << c; }
       let ax = 0, ay = 0, az = 0, n = 0;
       for (const [a, b] of E) {
         if (((mask >> a) & 1) === ((mask >> b) & 1)) continue;
@@ -114,11 +120,13 @@ export class SDFGrid {
       }
       vid[o] = pos.length / 3;
       pos.push(min.x + (i + ax / n) * h, min.y + (j + ay / n) * h, min.z + (k + az / n) * h);
-    }
+    } }
     const idx = [];
     const quad = (a, b, c, e, flip) => { if (a < 0 || b < 0 || c < 0 || e < 0) return; if (flip) idx.push(a, b, c, a, c, e); else idx.push(a, c, b, a, e, c); };
     for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-      const o = i + nx * (j + ny * k), inside = d[o] < 0;
+      const o = i + nx * (j + ny * k);
+      if (vid[o] < 0) continue; // a sign change on an edge from this voxel always gives this cell a vertex
+      const inside = d[o] < 0;
       // edge along +x: cells sharing it are (i, j-1..j, k-1..k)
       if (i < nx - 1 && inside !== (d[o + sx] < 0)) quad(vid[o - sy - sz], vid[o - sz], vid[o], vid[o - sy], inside);
       if (j < ny - 1 && inside !== (d[o + sy] < 0)) quad(vid[o - sx - sz], vid[o - sx], vid[o], vid[o - sz], inside);

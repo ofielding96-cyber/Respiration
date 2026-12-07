@@ -69,7 +69,7 @@ export class World {
   enter(id) {
     const env = this.get(id);
     if (this.current === env) return env;
-    if (this.current) this.current.group.visible = false;
+    if (this.current) { this.current.group.visible = false; this.headlamp.distance = 40; this.headlamp.decay = 1.2; }
     env.group.visible = true; this.current = env;
     this.scene.fog.color.setHex(env.fog.color); this.scene.fog.density = env.fog.density;
     this.scene.background.setHex(env.fog.color);
@@ -98,6 +98,8 @@ export class World {
 
   update(dt, t) {
     if (!this.current) return;
+    // environments spanning several scales (the airways) adjust haze and headlamp to where the camera is
+    if (this.current.live) this.current.live(this.camera.position, this.scene.fog, this.headlamp);
     bioUniforms.uTime.value = t;
     if (!this.bioPaused || this.current.walk) this.current.update(dt, t);
   }

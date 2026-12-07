@@ -91,7 +91,10 @@ export class Navigator {
     if (how === 'fly') {
       const v = this.vpOf(i), from = this.pos.clone(), dist = from.distanceTo(v.pos);
       const speed = (this.settings.get('flightSpeed') || 8) * (this.world.current.speed || 1) * (this.world.current.walk ? 0.35 : 1.6);
-      this.flight = { from, to: v.pos.clone(), look: v.look.clone(), t: 0, dur: Math.max(1.2, Math.min(5, dist / speed)), idx: i, y0: this.yaw, p0: this.pitch };
+      // an environment may give a route (e.g. the centre line of the airway lumen) so the camera never passes through walls
+      const route = this.world.current.route ? this.world.current.route(from, v.pos) : null;
+      const len = route ? route.getLength() : dist;
+      this.flight = { from, to: v.pos.clone(), look: v.look.clone(), t: 0, dur: Math.max(1.2, Math.min(route ? 7 : 5, len / speed)), idx: i, y0: this.yaw, p0: this.pitch, route, f0: this.forward().clone() };
       this.hooks.onFlight(true, this.stops[i]);
     } else this.fadeTo(() => this.teleportToStop(i));
   }
@@ -125,6 +128,15 @@ export class Navigator {
 
   updateFlight(dt) {
     const f = this.flight; f.t += dt / f.dur; const u = ease(f.t);
+    if (f.route) { // follow the route, looking along it; turn to the stop's view over the last part
+      const uu = Math.min(1, u); f.route.getPointAt(uu, this.pos);
+      const tan = f.route.getTangentAt(uu).normalize(), fin = f.look.clone().sub(f.to).normalize();
+      const a = Math.min(1, uu / 0.15), b = Math.max(0, (uu - 0.75) / 0.25), sm = (x) => x * x * (3 - 2 * x);
+      const d = f.f0.clone().lerp(tan, sm(a)).lerp(fin, sm(b)).normalize();
+      this.setLook(d);
+      if (f.t >= 1) { const i = f.idx; this.flight = null; this.hooks.onFlight(false); this.teleportToStop(i); }
+      return;
+    }
     this.pos.copy(f.from).lerp(f.to, u);
     const d = f.look.clone().sub(f.to).normalize(), ty = Math.atan2(-d.x, -d.z), tp = Math.asin(Math.max(-1, Math.min(1, d.y)));
     this.yaw = f.y0 + angDiff(f.y0, ty) * u; this.pitch = f.p0 + (tp - f.p0) * u;

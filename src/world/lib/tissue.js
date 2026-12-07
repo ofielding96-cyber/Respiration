@@ -21,7 +21,7 @@ const CELLULAR = `
  * detail: true → the geometry has an aDet attribute (1 where real 3D capillaries and vertex colours are
  * used instead of the pattern, 0 where the pattern applies).
  */
-export function alveolarWallMat({ spacing = 2.2, width = 0.34, capillary = 0xd0646e, gap = 0xf0d4d6, detail = false } = {}) {
+export function alveolarWallMat({ spacing = 2.2, width = 0.3, capillary = 0xc8626e, gap = 0xe8b8bc, detail = false } = {}) {
   const m = bioMat({ color: 0xffffff, roughness: 0.6, mottle: 0.1, rimStrength: 0.26, rim: 0xffe2e4, vertexColors: detail, side: THREE.FrontSide });
   const prev = m.onBeforeCompile;
   const U = { uSpacing: { value: spacing }, uWidth: { value: width }, uCap: { value: new THREE.Color(capillary) }, uGap: { value: new THREE.Color(gap) } };
@@ -34,8 +34,8 @@ export function alveolarWallMat({ spacing = 2.2, width = 0.34, capillary = 0xd06
         #include <color_fragment>
         float ce = cellEdge(vWPos / uSpacing), fw = fwidth(ce) * 1.2;
         float capF = 1.0 - smoothstep(uWidth - fw, uWidth + fw, ce);
-        float far = smoothstep(0.12, 0.35, fw);
-        vec3 pat = mix(mix(uGap, uCap, capF), mix(uGap, uCap, 0.45), far);
+        float far = smoothstep(0.06, 0.22, fw);
+        vec3 pat = mix(mix(uGap, uCap, capF), mix(uGap, uCap, 0.5), far);
         // gentle shading: the middle of each gap between capillaries is slightly deeper
         pat *= 0.93 + 0.07 * smoothstep(0.0, 0.6, ce) * (1.0 - far);
         ${detail ? 'diffuseColor.rgb = mix(pat, diffuseColor.rgb, vDet);' : 'diffuseColor.rgb *= pat;'}`);

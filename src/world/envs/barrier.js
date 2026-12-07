@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { makeEnv, vp, addLights } from '../envkit.js';
+import { makeEnv, vp } from '../envkit.js';
+import { applyLook } from '../lib/lighting.js';
 import { bioMat } from '../materials.js';
 import { V, blobGeo, rng } from '../parts.js';
 import { randomWalkers, labelSprite, rbcColour } from '../kit.js';
@@ -27,15 +28,17 @@ const Y0 = -15, Y1 = 15, Z0 = -12, Z1 = 12, AIR0 = -30, RBC1 = 34;
 
 export function buildBarrier(ctx) {
   const { low } = ctx, rand = rng(77);
-  const env = makeEnv('barrier', { unitUm: null, radius: 120, fog: { color: 0x141a24, density: 0.006 }, params: { gas: 'o2', exchange: true } });
+  // V1.1: lit like the alveolus it is part of (warm haze instead of a black void); the layers run on into the distance
+  // and curve gently, so the slab reads as a piece of the continuous alveolar wall rather than a floating block
+  const env = makeEnv('barrier', { unitUm: null, radius: 120, fog: { color: 0x5a3a44, density: 0.0085 }, headlamp: 0.7, params: { gas: 'o2', exchange: true } });
   const G = env.group;
-  addLights(G, { sky: 0xf4f6ff, ground: 0x24202a, hemi: 1.35, key: 1.4, keyPos: [-30, 60, 80] });
+  applyLook(G, 'alveolar', { keyPos: [-30, 60, 80] });
   // ---------------------------------------------------------------- layers (thin slabs with slightly wavy faces)
   const layerMeshes = {};
   LAYERS.forEach(([id, x0, x1, col, pick]) => {
-    const g = new THREE.BoxGeometry(x1 - x0, Y1 - Y0, Z1 - Z0, 1, 18, 14), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); p.setX(i, p.getX(i) + 0.18 * Math.sin(y * 0.4 + z * 0.3 + x0)); }
-    g.computeVertexNormals(); g.translate((x0 + x1) / 2, (Y0 + Y1) / 2, 0);
+    const ZB = -90, g = new THREE.BoxGeometry(x1 - x0, Y1 - Y0, Z1 - ZB, 1, 18, 60), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i) + (Z1 + ZB) / 2; const bend = z < Z0 ? 0.0011 * (Z0 - z) ** 2 : 0; p.setX(i, p.getX(i) + 0.18 * Math.sin(y * 0.4 + z * 0.3 + x0) - bend); }
+    g.computeVertexNormals(); g.translate((x0 + x1) / 2, (Y0 + Y1) / 2, (Z1 + ZB) / 2);
     const op = id === 'plasma' ? 0.35 : id === 'film' ? 0.5 : 0.78;
     const m = new THREE.Mesh(g, bioMat({ color: col, roughness: 0.55, mottle: 0.25, opacity: op, side: THREE.DoubleSide, rimStrength: 0.3, key: 'bar-' + id }));
     m.material.depthWrite = false; m.userData.pick = pick; m.renderOrder = 2; G.add(m); layerMeshes[id] = m;
@@ -78,7 +81,13 @@ export function buildBarrier(ctx) {
   // ---------------------------------------------------------------- labels
   const lab = (t, x, y) => { const s = labelSprite(t, { font: 22, bg: 'rgba(10,20,30,0.66)' }); s.position.set(x, y, Z1); G.add(s); return s; };
   lab('AIR in the alveolus', -16, Y1 + 3); lab('BLOOD', 9, Y1 + 3); lab('inside a red blood cell', 24, Y1 + 3);
-  const key = labelSprite('Particles are symbols, hugely enlarged · layers ≈ 20× thicker than real', { font: 20, bg: 'rgba(40,30,10,0.75)' }); key.position.set(2, Y0 - 3.2, Z1); G.add(key);
+  // every layer named (staggered rows below the section, with leader lines)
+  const lineM = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
+  [['moist lining', 0.6], ['type I cell', 2.3], ['basement membrane', 3.9], ['endothelium', 5.5], ['plasma', 9.3], ['red blood cell membrane', 12.4]].forEach(([t, x], i) => {
+    const y = Y0 - 1.6 - i * 1.95, s2 = labelSprite(t, { font: 17, bg: 'rgba(10,20,30,0.72)' }); s2.position.set(x + 4 + i * 0.6, y, Z1 + 1); G.add(s2);
+    G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(x, Y0 + 0.2, Z1 + 0.2), V(x + 0.6, y + 0.4, Z1 + 1)]), lineM));
+  });
+  const key = labelSprite('Particles are symbols, hugely enlarged · layers ≈ 20× thicker than real', { font: 20, bg: 'rgba(40,30,10,0.75)' }); key.position.set(2, Y0 - 14.4, Z1); G.add(key);
   // ---------------------------------------------------------------- animation: diffusion + reversible binding
   const kOff = 0.18; // per second per bound O2 (illustrative)
   let bound = 0;

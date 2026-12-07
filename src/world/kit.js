@@ -170,7 +170,7 @@ export function varTubeGeo(crv, rFn, { seg = 64, radial = 16, capStart = false, 
  * box: { min: V, max: V }; axis 0|1|2; dir +1|-1 = direction of the gradient (high → low).
  * Crossings of the plane `gate` (coordinate on the axis) are counted both ways, so scenes can show "net movement".
  */
-export function randomWalkers({ id, n, size = 1, box, axis = 0, dir = 1, jitter = 2, drift = 0.6, gate = null, rand = Math.random, matExtra = {} }) {
+export function randomWalkers({ id, n, size = 1, box, axis = 0, dir = 1, jitter = 2, drift = 0.6, gate = null, rand = Math.random, matExtra = {}, clear = null }) {
   const mesh = new THREE.InstancedMesh(subGeo(id, size), subMat(id, matExtra), n); mesh.userData.pick = PICK[id] || id; mesh.frustumCulled = false;
   const lo = box.min.toArray(), hi = box.max.toArray(), parts = [];
   for (let i = 0; i < n; i++) {
@@ -199,7 +199,7 @@ export function randomWalkers({ id, n, size = 1, box, axis = 0, dir = 1, jitter 
         }
         P.fromArray(q.p);
         let k2 = 1; const cam = FLOW_CAM;
-        if (cam) { const cl = Math.max(1.2, size * 3), dd = cam.position.distanceTo(P); k2 = dd <= cl ? 0 : dd >= cl * 1.6 ? 1 : (dd - cl) / (cl * 0.6); }
+        if (cam) { const cl = clear ?? Math.max(1.2, size * 3), dd = cam.position.distanceTo(P); k2 = dd <= cl ? 0 : dd >= cl * 1.6 ? 1 : (dd - cl) / (cl * 0.6); }
         Q.setFromEuler(q.r); S.setScalar(k2); M.compose(P, Q, k2 > 0 ? S : Z); mesh.setMatrixAt(i, M);
       }
       mesh.instanceMatrix.needsUpdate = true;

@@ -10,7 +10,7 @@ export const LOOKS = {
   // body-scale anatomy, shown as a specimen in a softly lit room (not inside the body)
   anatomy: { fog: 0x1c2733, density: 0.012, sky: 0xfff6ee, ground: 0x2a2026, hemi: 1.25, key: 1.5, fill: 0.55, headlamp: 0.35 },
   // inside an airway: moist pink mucosa, warm haze
-  airway: { fog: 0x4a2630, density: 0.012, sky: 0xffe6e0, ground: 0x3a1218, hemi: 1.2, key: 0.7, fill: 0.35, headlamp: 1.3 },
+  airway: { fog: 0x6a3840, density: 0.012, sky: 0xffe6e0, ground: 0x4a1a22, hemi: 1.3, key: 0.6, fill: 0.35, headlamp: 1.9 },
   // the respiratory zone: air-filled, pale pink, light scattered by thin walls
   alveolar: { fog: 0x6a4048, density: 0.009, sky: 0xffeef0, ground: 0x4a1c26, hemi: 1.35, key: 0.9, fill: 0.45, headlamp: 1.1 },
   // inside a blood vessel (Bloodstream: lung 0x4a2a33, aorta 0x470e11)
