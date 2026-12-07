@@ -256,7 +256,19 @@ export const EXAM = [
     { id: 'xc3', type: 'order', ao: 'AO1', marks: 2, prompt: 'WS 2.2. Order the steps of an investigation into the effect of exercise on breathing rate.',
       items: ['Sit still for 5 minutes, then count breaths for 1 minute (resting rate)', 'Do step-ups at a fixed rate (metronome) for 3 minutes', 'Immediately count breaths for 1 minute', 'Count breaths every minute until the rate returns to resting', 'Repeat and calculate a mean'] }
   ] },
-  { title: 'D. Six-mark questions', questions: [SIX_ALV, SIX_EXERCISE, SIX_COMPARE, SIX_ANALYSE] }
+  { title: 'D. Six-mark questions', questions: [SIX_ALV, SIX_EXERCISE, SIX_COMPARE, SIX_ANALYSE] },
+  // V1.1: genuine AO3 items (analyse data, evaluate a conclusion, improve a method) so the paper is about 40/40/20 AO1/AO2/AO3
+  { title: 'E. Evaluating evidence', questions: [
+    { id: 'xe1', type: 'short', ao: 'AO3', marks: 2, cmd: 'Evaluate', figure: EXERCISE_TABLE_HTML(), prompt: `WS 3.5. A student concludes: “During exercise, breathing rate and heart rate rise by the same proportion.” Use the data to evaluate this conclusion. (2 marks)`,
+      points: [`Heart rate rises from ${EX.rest.hr} to ${EX.vigorous.hr} beats per minute: about ${(EX.vigorous.hr / EX.rest.hr).toFixed(1)} times`, `Breathing rate rises from ${EX.rest.br} to ${EX.vigorous.br} breaths per minute: about ${(EX.vigorous.br / EX.rest.br).toFixed(1)} times – a larger proportion, so the conclusion is not supported (and the data come from one person)`] },
+    { id: 'xe2', type: 'short', ao: 'AO3', marks: 2, cmd: 'Suggest', figure: YEAST_TABLE_HTML(), prompt: 'WS 2.3. The student measured the carbon dioxide produced once at each temperature and concluded that the optimum temperature for yeast respiration is 35 °C. Suggest two improvements that would make this conclusion more valid. (2 marks)',
+      points: ['Repeat each temperature (at least three times) and calculate a mean; identify and re-test anomalous results', 'Test more temperatures between 30 °C and 40 °C (smaller intervals) to locate the optimum more precisely; keep the yeast mass and glucose concentration the same'] },
+    { id: 'xe3', type: 'mcq', ao: 'AO3', marks: 1, figure: LACT, prompt: 'The graph shows blood lactic acid for ONE person during and after exercise. Which is the best evaluation of the evidence?', options: [
+      o('It shows a clear pattern for this person, but more people should be tested before drawing a general conclusion', 1, 'Correct: one person is a small sample.'),
+      o('It proves that everyone makes the same amount of lactic acid', 0, 'One person cannot show that; people differ.'),
+      o('It is invalid because lactic acid cannot be measured in blood', 0, 'Blood lactic acid can be measured.'),
+      o('It shows that lactic acid causes faster breathing in all animals', 0, 'The data are from one human only.')] }
+  ] }
 ];
 
 export const ALL_QUESTIONS = () => [...Object.values(CHALLENGES).flat(), ...EXCHANGE_QUESTIONS, ...EXAM.flatMap(s => s.questions)];

@@ -198,6 +198,12 @@ test('field tasks point to existing stops; tracker stages point to existing stop
   const stg = new Set(R.STAGES.map(s => s.id));
   for (const [s, st] of Object.entries(TRACKER_STAGE)) { assert(stopIds.has(s), 'tracker ' + s); assert(st === null || stg.has(st), s + ' → ' + st); }
 });
+test('V1.1: exam practice is about 40/40/20 AO1/AO2/AO3 by marks, with genuine AO3 items', () => {
+  const mk = { AO1: 0, AO2: 0, AO3: 0 }; EXAM.flatMap(s => s.questions).forEach(q => { mk[q.ao] += parseInt(q.marks) || 1; });
+  const t = mk.AO1 + mk.AO2 + mk.AO3;
+  assert(Math.abs(mk.AO1 / t - 0.4) <= 0.05 && Math.abs(mk.AO2 / t - 0.4) <= 0.05 && Math.abs(mk.AO3 / t - 0.2) <= 0.05, JSON.stringify(mk));
+  const ao3 = EXAM.flatMap(s => s.questions).filter(q => q.ao === 'AO3'); assert(ao3.length >= 3 && ao3.every(q => /evaluat|suggest|conclu|valid/i.test(JSON.stringify(q))), 'AO3 items must evaluate or improve');
+});
 test('tracker data is defined for every stage and passes the conservation check', () => {
   for (const st of R.STAGES) for (const w of [0, 0.85]) { const d = trackerData(st.id, w); assert(d && d.ok && d.t.o2 && d.t.co2, st.id); }
 });

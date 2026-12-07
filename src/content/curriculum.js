@@ -145,7 +145,8 @@ export const QUESTION_META = {
   xa1: K('4.2.2.2'), xa2: K('4.4.2.1'), xa3: K('4.1.3.1'), xa4: K('4.2.2.2 MS 4a', SUP), xa5: K('4.4.2.1'), xa6: K('4.4.2.1'), xa7: K('4.4.2.1'), xa8: Q('4.2.2.3'), xa9: Q('4.1.3.1'),
   xb1: K('4.4.2.2 MS 1c'), xb2: Q('4.1.3.1 MS 1c'), xb3: Q('4.4.2.1 MS 4a'), xb4: Q('4.4.2.2 MS 4a'), xb5: Q('4.4.2.2 MS 1a'), xb6: H('4.4.2.2'),
   xc1: Q('4.2.2.2'), xc2: K('4.4.2.2'), xc3: Q('4.4.2.2 WS 2.2'),
-  x6_alv: Q('4.1.3.1 4.2.2.2'), x6_exercise: Q('4.4.2.2'), x6_compare: K('4.4.2.1'), x6_analyse: Q('4.4.2.2 WS 3.5')
+  x6_alv: Q('4.1.3.1 4.2.2.2'), x6_exercise: Q('4.4.2.2'), x6_compare: K('4.4.2.1'), x6_analyse: Q('4.4.2.2 WS 3.5'),
+  xe1: Q('4.4.2.2 WS 3.5'), xe2: Q('4.4.2.1 WS 2.3'), xe3: Q('4.4.2.2 WS 3.5')
 };
 // investigation items take their investigation's spec
 const INV_SPEC = {
