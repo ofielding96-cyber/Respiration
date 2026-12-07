@@ -110,7 +110,15 @@ async function boot() {
 
   let last = performance.now();
   let time = 0;
+  // V1.1: pause rendering and simulation while the tab is hidden (saves battery and GPU time); resume without a time jump
+  let paused = false, audioWas = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { paused = true; const c = app.audio?.ctx; audioWas = !!c && c.state === 'running'; if (audioWas) c.suspend(); }
+    else if (paused) { paused = false; last = performance.now(); if (audioWas) app.audio.ctx.resume(); requestAnimationFrame(loop); }
+  });
+  window.__paused = () => paused;
   const loop = () => {
+    if (paused) return;
     requestAnimationFrame(loop);
     const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now;
     time += dt;

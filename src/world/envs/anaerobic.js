@@ -3,6 +3,9 @@ import { makeEnv, vp, addLights, cytosol } from '../envkit.js';
 import { bioMat, membraneMat } from '../materials.js';
 import { V, rng, blobGeo, mitochondrion, COL } from '../parts.js';
 import { subGeo, subMat, PICK, labelSprite } from '../kit.js';
+import { backdrop } from '../lib/lighting.js';
+import { striationTexture } from '../lib/blood.js';
+import { tiled } from '../textures.js';
 
 // Anaerobic respiration (ILLUSTRATIVE; molecules are enlarged SYMBOLS).
 // Left (x < 0): inside a muscle fibre during vigorous exercise. Glucose is only partly broken down, in the CYTOPLASM:
@@ -38,15 +41,16 @@ function reactionStream(G, { input, outputs, src, R, out, n, size, rand, period 
 
 export function buildAnaerobic(ctx) {
   const { q, glow, low } = ctx, rand = rng(9);
-  const env = makeEnv('anaerobic', { unitUm: null, radius: 160, fog: { color: 0x1a1612, density: 0.008 }, params: { rate: 'high' } });
+  const env = makeEnv('anaerobic', { unitUm: null, radius: 160, fog: { color: 0x5a4636, density: 0.005 }, params: { rate: 'high' } });
   const G = env.group;
-  addLights(G, { sky: 0xfff4e6, ground: 0x302418, hemi: 1.45, key: 1.5, keyPos: [20, 60, 60] });
+  addLights(G, { sky: 0xfff4e6, ground: 0x5a4636, hemi: 1.6, key: 1.5, keyPos: [20, 60, 60] });
+  backdrop(G, { top: 0x84705e, mid: 0x5a4636, bottom: 0x3a2a20, glow: 0xa88c74, radius: 400 }); // V1.1: warm cytoplasm, not a dark void
   const lab = (t, p, o = {}) => { const l = labelSprite(t, { font: 22, bg: 'rgba(10,20,30,0.72)', ...o }); l.position.copy(p); G.add(l); return l; };
   // ================================================================ muscle (centre −45, 0, 0)
   const MC = V(-45, 0, 0);
   const cyto = cytosol(Math.round(500 * q + 150), () => V(MC.x + (rand() - 0.5) * 60, (rand() - 0.5) * 40, (rand() - 0.5) * 40), 0xffd0c0, 0.25, 0.25, glow, { fade: [3, 9] }); cyto.userData.noPick = true; G.add(cyto);
-  const myoG = new THREE.CylinderGeometry(2.6, 2.6, 70, 12, 1); myoG.rotateZ(Math.PI / 2);
-  const myo = new THREE.InstancedMesh(myoG, bioMat({ color: 0xb04450, roughness: 0.65, mottle: 0.3, key: 'an-myo' }), 10); myo.userData.pick = 'myofibril (contracting hard)';
+  const myoG = new THREE.CylinderGeometry(2.6, 2.6, 70, 16, 1); { const uv = myoG.attributes.uv; for (let i = 0; i < uv.count; i++) { const u = uv.getX(i); uv.setXY(i, uv.getY(i), u); } } myoG.rotateZ(Math.PI / 2);
+  const myo = new THREE.InstancedMesh(myoG, bioMat({ color: 0xd8909a, map: tiled(striationTexture(256, { nuclei: 0 }), 0.9, 1), roughness: 0.6, mottle: 0.1, key: 'an-myo' }), 10); myo.userData.pick = 'myofibril (contracting hard)';
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = V(), S = V(1, 1, 1);
   for (let i = 0; i < 10; i++) { M.compose(P.set(MC.x, -16 + (i % 5) * 7, -16 - Math.floor(i / 5) * 7), Q.identity(), S.set(1, 1, 1)); myo.setMatrixAt(i, M); } G.add(myo);
   [[-60, 10, -6], [-30, -12, -8]].forEach(([x, y, z], i) => { const m = mitochondrion(3.5, 1, 20 + i, {}); m.scale.setScalar(4); m.position.set(x, y, z); m.rotation.set(0.2, 0.5 + i, 0.1); G.add(m); });

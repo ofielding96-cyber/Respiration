@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { makeEnv, vp, addLights } from '../envkit.js';
 import { V } from '../parts.js';
 import { labelSprite, arrow } from '../kit.js';
+import { backdrop } from '../lib/lighting.js';
 import { atomCount, REACTIONS } from '../../sim/respiration.js';
 
 // The balanced symbol equation for aerobic respiration as ball-and-stick models (1 unit = 1 Å = 0.1 nm; atoms drawn
@@ -71,9 +72,10 @@ export const MODELS = {
 const NAMES = { glucose: 'glucose (C₆H₁₂O₆)', o2: 'oxygen (O₂)', co2: 'carbon dioxide (CO₂)', water: 'water (H₂O)' };
 
 export function buildMolecules(ctx) {
-  const env = makeEnv('molecules', { unitUm: null, radius: 60, fog: { color: 0x161c26, density: 0.012 }, params: { track: false } });
+  const env = makeEnv('molecules', { unitUm: null, radius: 60, fog: { color: 0x3c4654, density: 0.006 }, params: { track: false } });
   const G = env.group;
-  addLights(G, { sky: 0xf4f6ff, ground: 0x2a2a30, hemi: 1.4, key: 1.5, keyPos: [10, 20, 30] });
+  addLights(G, { sky: 0xf4f6ff, ground: 0x3a3a44, hemi: 1.4, key: 1.5, keyPos: [10, 20, 30] });
+  backdrop(G, { top: 0x6a7a8c, mid: 0x46525f, bottom: 0x262d36, glow: 0x8a96a6, radius: 200 }); // V1.1: soft studio gradient, no black void
   const all = [];
   const place = (id, p, rot = [0, 0, 0], tint = null) => { const m = MODELS[id](); if (tint) m.atoms.forEach(a => { if (tint[a[0]]) a[4] = tint[a[0]]; }); const g = molecule(m.atoms, m.bonds, NAMES[id]); g.position.copy(p); g.rotation.set(...rot); G.add(g); all.push({ g, id, w: 0.15 + Math.random() * 0.1 }); return g; };
   place('glucose', V(-15, 0, 0), [0.9, 0.3, 0]);
