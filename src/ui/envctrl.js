@@ -134,6 +134,7 @@ export class EnvControls {
   }
   mito(env, body) {
     body.append(this.check('Show ATP (Beyond GCSE)', env.params.atp, (v) => env.set('atp', v)),
+      this.check('Show inner-membrane detail (Beyond GCSE)', env.params.advanced, (v) => env.set('advanced', v)),
       h('p', { class: 'small' }, 'Aerobic respiration: glucose + oxygen → carbon dioxide + water. The first stage happens in the cytoplasm; the rest in the mitochondrion.'),
       h('p', { class: 'small muted' }, 'Molecules are symbols on schematic routes. Pyruvate and ATP are Beyond GCSE.'));
   }
