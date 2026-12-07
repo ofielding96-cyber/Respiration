@@ -73,7 +73,7 @@ export class World {
     env.group.visible = true; this.current = env;
     this.scene.fog.color.setHex(env.fog.color); this.scene.fog.density = env.fog.density;
     this.scene.background.setHex(env.fog.color);
-    this.headlamp.intensity = env.walk ? 0 : 0.6;
+    this.headlamp.intensity = env.walk ? 0 : (env.headlamp ?? 0.6);
     if (env.onEnter) env.onEnter();
     return env;
   }

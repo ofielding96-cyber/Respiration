@@ -672,6 +672,7 @@ export class App {
     const bs = Number(this.settings.get('bioSpeed')) || 1;
     this._bioT = (this._bioT ?? time) + dt * bs;
     this.world.update(dt * bs, this._bioT);
+    this.hotspots.stopId = this.currentStopDef()?.id;
     const target = this.hotspots.update(time);
     this.fieldTasks.update(dt);
     this.scaleHud.update();

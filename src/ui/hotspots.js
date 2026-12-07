@@ -79,7 +79,8 @@ export class HotspotLayer {
     this.items.forEach((it, idx) => {
       if (it.env !== env.id) { if (!it.btn.hidden) this.hide(it); return; }
       const found = !!this.store.data.hotspots[it.def.id];
-      const inScope = (!this.idFilter || this.idFilter.has(it.def.id)) && (this.enrich || !it.def.enrich);
+      // only the current stop's markers (version 1.0 also showed every other stop's markers in the same scene)
+      const inScope = (!this.stopId || it.def.stop === this.stopId) && (!this.idFilter || this.idFilter.has(it.def.id)) && (this.enrich || !it.def.enrich);
       it.spr.material.color.setHex(found ? 0x8fb8d8 : 0x6ff3e0);
       const sc = env.walk ? 0.12 : range / 60;
       it.spr.scale.setScalar(((found ? 0.4 : 0.65) + Math.sin(time * 3 + it.phase) * 0.08) * sc);

@@ -62,7 +62,7 @@ export class EnvControls {
     const nav = this.app.nav, mech = stopId.startsWith('m_');
     const look = (v) => nav.fadeTo(() => { nav.pos.copy(v.pos); nav.setLook(v.look.clone().sub(nav.pos)); nav.applyCamera(); });
     body.append(this.seg('View', [['front', 'Front'], ['side', 'Side'], ['back', 'Back']], 'front', (v) => v === 'front' ? nav.resetPosition() : look(env.views[v])));
-    body.append(this.seg('Show', [['all', 'Whole body'], ['respiratory', 'Lungs and airways'], ['mechanics', 'Breathing muscles']], env.params.view || 'all', (v) => env.set('view', v)));
+    body.append(this.seg('Show', [['all', 'Whole body'], ['respiratory', 'Lungs and heart'], ['airways', 'Airway tree'], ['mechanics', 'Breathing muscles']], env.params.view || 'all', (v) => env.set('view', v)));
     if (!mech) { body.append(h('p', { class: 'small muted' }, 'Illustrative model. The lungs gently move with each breath; Checkpoint 2 shows the breathing movements exaggerated.')); return; }
     body.append(this.seg('Breathing', [['quiet', 'At rest'], ['exercise', 'Exercise']], env.params.breath, (v) => env.set('breath', v)));
     const sl = this.slider('Breath (0 % = fully out, 100 % = fully in)', 0, 1, 0.01, env.params.hold ?? 0, v => `${Math.round(v * 100)} %`, (v) => env.set('hold', v));
@@ -77,12 +77,16 @@ export class EnvControls {
       const hold = env.params.hold;
       if (hold != null) {
         const d = hold - (lastHold ?? hold); lastHold = hold;
-        st.textContent = Math.abs(d) < 0.002 ? `Held at ${Math.round(hold * 100)} %: the pressure inside equals the pressure outside, so no air moves.`
-          : d > 0 ? 'Thorax getting BIGGER → pressure inside falls below atmospheric → air flows IN.' : 'Thorax getting SMALLER → pressure inside rises above atmospheric → air flows OUT.';
+        // the muscle state always matches the position: any position above 0 % is held by contracted muscles
+        const musc = hold < 0.02 ? 'diaphragm and external intercostal muscles relaxed (end of a normal breath out)'
+          : `diaphragm and external intercostal muscles held CONTRACTED (diaphragm flattened, ribs raised)`;
+        st.textContent = Math.abs(d) < 0.002 ? `Held at ${Math.round(hold * 100)} %: ${musc}. The pressure inside equals the pressure outside, so no air moves.`
+          : d > 0 ? 'Muscles contracting → thorax getting BIGGER → pressure inside falls below atmospheric → air flows IN.'
+          : 'Muscles relaxing → thorax getting SMALLER → pressure inside rises above atmospheric → air flows OUT.';
         return;
       }
       const s = env.ventState, v = env.vent; if (!s) return;
-      st.textContent = `${s.phase === 'in' ? 'Breathing IN – muscles contracting' : s.forced ? 'Breathing OUT – forced (muscles help)' : 'Breathing OUT – muscles relaxed'} · pressure in the lungs ${s.dP >= 0 ? '+' : '−'}${Math.abs(s.dP * 1000).toFixed(0)} Pa compared with outside · ${v.br} breaths/min, ${v.tv} dm³ per breath`;
+      st.textContent = `${s.phase === 'in' ? 'Breathing IN – muscles contracting' : s.forced ? 'Breathing OUT – forced (internal intercostal and abdominal muscles contract)' : 'Breathing OUT – muscles relaxing (passive)'} · pressure in the lungs ${s.dP >= 0 ? '+' : '−'}${Math.abs(s.dP * 1000).toFixed(0)} Pa compared with outside · ${v.br} breaths/min, ${v.tv} dm³ per breath`;
     };
   }
   airways(env, body) {
