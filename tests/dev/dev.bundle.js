@@ -13956,6 +13956,69 @@
       return new _CapsuleGeometry(data.radius, data.height, data.capSegments, data.radialSegments, data.heightSegments);
     }
   };
+  var CircleGeometry = class _CircleGeometry extends BufferGeometry {
+    /**
+     * Constructs a new circle geometry.
+     *
+     * @param {number} [radius=1] - Radius of the circle.
+     * @param {number} [segments=32] - Number of segments (triangles), minimum = `3`.
+     * @param {number} [thetaStart=0] - Start angle for first segment in radians.
+     * @param {number} [thetaLength=Math.PI*2] - The central angle, often called theta,
+     * of the circular sector in radians. The default value results in a complete circle.
+     */
+    constructor(radius = 1, segments = 32, thetaStart = 0, thetaLength = Math.PI * 2) {
+      super();
+      this.type = "CircleGeometry";
+      this.parameters = {
+        radius,
+        segments,
+        thetaStart,
+        thetaLength
+      };
+      segments = Math.max(3, segments);
+      const indices = [];
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      const vertex2 = new Vector3();
+      const uv = new Vector2();
+      vertices.push(0, 0, 0);
+      normals.push(0, 0, 1);
+      uvs.push(0.5, 0.5);
+      for (let s = 0, i = 3; s <= segments; s++, i += 3) {
+        const segment = thetaStart + s / segments * thetaLength;
+        vertex2.x = radius * Math.cos(segment);
+        vertex2.y = radius * Math.sin(segment);
+        vertices.push(vertex2.x, vertex2.y, vertex2.z);
+        normals.push(0, 0, 1);
+        uv.x = (vertices[i] / radius + 1) / 2;
+        uv.y = (vertices[i + 1] / radius + 1) / 2;
+        uvs.push(uv.x, uv.y);
+      }
+      for (let i = 1; i <= segments; i++) {
+        indices.push(i, i + 1, 0);
+      }
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {CircleGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _CircleGeometry(data.radius, data.segments, data.thetaStart, data.thetaLength);
+    }
+  };
   var CylinderGeometry = class _CylinderGeometry extends BufferGeometry {
     /**
      * Constructs a new cylinder geometry.
@@ -14618,6 +14681,127 @@
       return this;
     }
   };
+  var EllipseCurve = class extends Curve {
+    /**
+     * Constructs a new ellipse curve.
+     *
+     * @param {number} [aX=0] - The X center of the ellipse.
+     * @param {number} [aY=0] - The Y center of the ellipse.
+     * @param {number} [xRadius=1] - The radius of the ellipse in the x direction.
+     * @param {number} [yRadius=1] - The radius of the ellipse in the y direction.
+     * @param {number} [aStartAngle=0] - The start angle of the curve in radians starting from the positive X axis.
+     * @param {number} [aEndAngle=Math.PI*2] - The end angle of the curve in radians starting from the positive X axis.
+     * @param {boolean} [aClockwise=false] - Whether the ellipse is drawn clockwise or not.
+     * @param {number} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
+     */
+    constructor(aX = 0, aY = 0, xRadius = 1, yRadius = 1, aStartAngle = 0, aEndAngle = Math.PI * 2, aClockwise = false, aRotation = 0) {
+      super();
+      this.isEllipseCurve = true;
+      this.type = "EllipseCurve";
+      this.aX = aX;
+      this.aY = aY;
+      this.xRadius = xRadius;
+      this.yRadius = yRadius;
+      this.aStartAngle = aStartAngle;
+      this.aEndAngle = aEndAngle;
+      this.aClockwise = aClockwise;
+      this.aRotation = aRotation;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector2} The position on the curve.
+     */
+    getPoint(t2, optionalTarget = new Vector2()) {
+      const point = optionalTarget;
+      const twoPi = Math.PI * 2;
+      let deltaAngle = this.aEndAngle - this.aStartAngle;
+      const samePoints = Math.abs(deltaAngle) < Number.EPSILON;
+      while (deltaAngle < 0) deltaAngle += twoPi;
+      while (deltaAngle > twoPi) deltaAngle -= twoPi;
+      if (deltaAngle < Number.EPSILON) {
+        if (samePoints) {
+          deltaAngle = 0;
+        } else {
+          deltaAngle = twoPi;
+        }
+      }
+      if (this.aClockwise === true && !samePoints) {
+        if (deltaAngle === twoPi) {
+          deltaAngle = -twoPi;
+        } else {
+          deltaAngle = deltaAngle - twoPi;
+        }
+      }
+      const angle = this.aStartAngle + t2 * deltaAngle;
+      let x = this.aX + this.xRadius * Math.cos(angle);
+      let y = this.aY + this.yRadius * Math.sin(angle);
+      if (this.aRotation !== 0) {
+        const cos = Math.cos(this.aRotation);
+        const sin = Math.sin(this.aRotation);
+        const tx = x - this.aX;
+        const ty = y - this.aY;
+        x = tx * cos - ty * sin + this.aX;
+        y = tx * sin + ty * cos + this.aY;
+      }
+      return point.set(x, y);
+    }
+    copy(source) {
+      super.copy(source);
+      this.aX = source.aX;
+      this.aY = source.aY;
+      this.xRadius = source.xRadius;
+      this.yRadius = source.yRadius;
+      this.aStartAngle = source.aStartAngle;
+      this.aEndAngle = source.aEndAngle;
+      this.aClockwise = source.aClockwise;
+      this.aRotation = source.aRotation;
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.aX = this.aX;
+      data.aY = this.aY;
+      data.xRadius = this.xRadius;
+      data.yRadius = this.yRadius;
+      data.aStartAngle = this.aStartAngle;
+      data.aEndAngle = this.aEndAngle;
+      data.aClockwise = this.aClockwise;
+      data.aRotation = this.aRotation;
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.aX = json.aX;
+      this.aY = json.aY;
+      this.xRadius = json.xRadius;
+      this.yRadius = json.yRadius;
+      this.aStartAngle = json.aStartAngle;
+      this.aEndAngle = json.aEndAngle;
+      this.aClockwise = json.aClockwise;
+      this.aRotation = json.aRotation;
+      return this;
+    }
+  };
+  var ArcCurve = class extends EllipseCurve {
+    /**
+     * Constructs a new arc curve.
+     *
+     * @param {number} [aX=0] - The X center of the ellipse.
+     * @param {number} [aY=0] - The Y center of the ellipse.
+     * @param {number} [aRadius=1] - The radius of the ellipse in the x direction.
+     * @param {number} [aStartAngle=0] - The start angle of the curve in radians starting from the positive X axis.
+     * @param {number} [aEndAngle=Math.PI*2] - The end angle of the curve in radians starting from the positive X axis.
+     * @param {boolean} [aClockwise=false] - Whether the ellipse is drawn clockwise or not.
+     */
+    constructor(aX, aY, aRadius, aStartAngle, aEndAngle, aClockwise) {
+      super(aX, aY, aRadius, aRadius, aStartAngle, aEndAngle, aClockwise);
+      this.isArcCurve = true;
+      this.type = "ArcCurve";
+    }
+  };
   function CubicPoly() {
     let c0 = 0, c1 = 0, c2 = 0, c3 = 0;
     function init(x0, x1, t0, t1) {
@@ -14762,6 +14946,467 @@
       return this;
     }
   };
+  function CatmullRom(t2, p0, p1, p2, p3) {
+    const v0 = (p2 - p0) * 0.5;
+    const v1 = (p3 - p1) * 0.5;
+    const t22 = t2 * t2;
+    const t3 = t2 * t22;
+    return (2 * p1 - 2 * p2 + v0 + v1) * t3 + (-3 * p1 + 3 * p2 - 2 * v0 - v1) * t22 + v0 * t2 + p1;
+  }
+  function QuadraticBezierP0(t2, p) {
+    const k = 1 - t2;
+    return k * k * p;
+  }
+  function QuadraticBezierP1(t2, p) {
+    return 2 * (1 - t2) * t2 * p;
+  }
+  function QuadraticBezierP2(t2, p) {
+    return t2 * t2 * p;
+  }
+  function QuadraticBezier(t2, p0, p1, p2) {
+    return QuadraticBezierP0(t2, p0) + QuadraticBezierP1(t2, p1) + QuadraticBezierP2(t2, p2);
+  }
+  function CubicBezierP0(t2, p) {
+    const k = 1 - t2;
+    return k * k * k * p;
+  }
+  function CubicBezierP1(t2, p) {
+    const k = 1 - t2;
+    return 3 * k * k * t2 * p;
+  }
+  function CubicBezierP2(t2, p) {
+    return 3 * (1 - t2) * t2 * t2 * p;
+  }
+  function CubicBezierP3(t2, p) {
+    return t2 * t2 * t2 * p;
+  }
+  function CubicBezier(t2, p0, p1, p2, p3) {
+    return CubicBezierP0(t2, p0) + CubicBezierP1(t2, p1) + CubicBezierP2(t2, p2) + CubicBezierP3(t2, p3);
+  }
+  var CubicBezierCurve = class extends Curve {
+    /**
+     * Constructs a new Cubic Bezier curve.
+     *
+     * @param {Vector2} [v0] - The start point.
+     * @param {Vector2} [v1] - The first control point.
+     * @param {Vector2} [v2] - The second control point.
+     * @param {Vector2} [v3] - The end point.
+     */
+    constructor(v0 = new Vector2(), v1 = new Vector2(), v2 = new Vector2(), v3 = new Vector2()) {
+      super();
+      this.isCubicBezierCurve = true;
+      this.type = "CubicBezierCurve";
+      this.v0 = v0;
+      this.v1 = v1;
+      this.v2 = v2;
+      this.v3 = v3;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector2} The position on the curve.
+     */
+    getPoint(t2, optionalTarget = new Vector2()) {
+      const point = optionalTarget;
+      const v0 = this.v0, v1 = this.v1, v2 = this.v2, v3 = this.v3;
+      point.set(
+        CubicBezier(t2, v0.x, v1.x, v2.x, v3.x),
+        CubicBezier(t2, v0.y, v1.y, v2.y, v3.y)
+      );
+      return point;
+    }
+    copy(source) {
+      super.copy(source);
+      this.v0.copy(source.v0);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      this.v3.copy(source.v3);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v0 = this.v0.toArray();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      data.v3 = this.v3.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v0.fromArray(json.v0);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      this.v3.fromArray(json.v3);
+      return this;
+    }
+  };
+  var CubicBezierCurve3 = class extends Curve {
+    /**
+     * Constructs a new Cubic Bezier curve.
+     *
+     * @param {Vector3} [v0] - The start point.
+     * @param {Vector3} [v1] - The first control point.
+     * @param {Vector3} [v2] - The second control point.
+     * @param {Vector3} [v3] - The end point.
+     */
+    constructor(v0 = new Vector3(), v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3()) {
+      super();
+      this.isCubicBezierCurve3 = true;
+      this.type = "CubicBezierCurve3";
+      this.v0 = v0;
+      this.v1 = v1;
+      this.v2 = v2;
+      this.v3 = v3;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector3} The position on the curve.
+     */
+    getPoint(t2, optionalTarget = new Vector3()) {
+      const point = optionalTarget;
+      const v0 = this.v0, v1 = this.v1, v2 = this.v2, v3 = this.v3;
+      point.set(
+        CubicBezier(t2, v0.x, v1.x, v2.x, v3.x),
+        CubicBezier(t2, v0.y, v1.y, v2.y, v3.y),
+        CubicBezier(t2, v0.z, v1.z, v2.z, v3.z)
+      );
+      return point;
+    }
+    copy(source) {
+      super.copy(source);
+      this.v0.copy(source.v0);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      this.v3.copy(source.v3);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v0 = this.v0.toArray();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      data.v3 = this.v3.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v0.fromArray(json.v0);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      this.v3.fromArray(json.v3);
+      return this;
+    }
+  };
+  var LineCurve = class extends Curve {
+    /**
+     * Constructs a new line curve.
+     *
+     * @param {Vector2} [v1] - The start point.
+     * @param {Vector2} [v2] - The end point.
+     */
+    constructor(v1 = new Vector2(), v2 = new Vector2()) {
+      super();
+      this.isLineCurve = true;
+      this.type = "LineCurve";
+      this.v1 = v1;
+      this.v2 = v2;
+    }
+    /**
+     * Returns a point on the line.
+     *
+     * @param {number} t - A interpolation factor representing a position on the line. Must be in the range `[0,1]`.
+     * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector2} The position on the line.
+     */
+    getPoint(t2, optionalTarget = new Vector2()) {
+      const point = optionalTarget;
+      if (t2 === 1) {
+        point.copy(this.v2);
+      } else {
+        point.copy(this.v2).sub(this.v1);
+        point.multiplyScalar(t2).add(this.v1);
+      }
+      return point;
+    }
+    // Line curve is linear, so we can overwrite default getPointAt
+    getPointAt(u, optionalTarget) {
+      return this.getPoint(u, optionalTarget);
+    }
+    getTangent(t2, optionalTarget = new Vector2()) {
+      return optionalTarget.subVectors(this.v2, this.v1).normalize();
+    }
+    getTangentAt(u, optionalTarget) {
+      return this.getTangent(u, optionalTarget);
+    }
+    copy(source) {
+      super.copy(source);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      return this;
+    }
+  };
+  var LineCurve3 = class extends Curve {
+    /**
+     * Constructs a new line curve.
+     *
+     * @param {Vector3} [v1] - The start point.
+     * @param {Vector3} [v2] - The end point.
+     */
+    constructor(v1 = new Vector3(), v2 = new Vector3()) {
+      super();
+      this.isLineCurve3 = true;
+      this.type = "LineCurve3";
+      this.v1 = v1;
+      this.v2 = v2;
+    }
+    /**
+     * Returns a point on the line.
+     *
+     * @param {number} t - A interpolation factor representing a position on the line. Must be in the range `[0,1]`.
+     * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector3} The position on the line.
+     */
+    getPoint(t2, optionalTarget = new Vector3()) {
+      const point = optionalTarget;
+      if (t2 === 1) {
+        point.copy(this.v2);
+      } else {
+        point.copy(this.v2).sub(this.v1);
+        point.multiplyScalar(t2).add(this.v1);
+      }
+      return point;
+    }
+    // Line curve is linear, so we can overwrite default getPointAt
+    getPointAt(u, optionalTarget) {
+      return this.getPoint(u, optionalTarget);
+    }
+    getTangent(t2, optionalTarget = new Vector3()) {
+      return optionalTarget.subVectors(this.v2, this.v1).normalize();
+    }
+    getTangentAt(u, optionalTarget) {
+      return this.getTangent(u, optionalTarget);
+    }
+    copy(source) {
+      super.copy(source);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      return this;
+    }
+  };
+  var QuadraticBezierCurve = class extends Curve {
+    /**
+     * Constructs a new Quadratic Bezier curve.
+     *
+     * @param {Vector2} [v0] - The start point.
+     * @param {Vector2} [v1] - The control point.
+     * @param {Vector2} [v2] - The end point.
+     */
+    constructor(v0 = new Vector2(), v1 = new Vector2(), v2 = new Vector2()) {
+      super();
+      this.isQuadraticBezierCurve = true;
+      this.type = "QuadraticBezierCurve";
+      this.v0 = v0;
+      this.v1 = v1;
+      this.v2 = v2;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector2} The position on the curve.
+     */
+    getPoint(t2, optionalTarget = new Vector2()) {
+      const point = optionalTarget;
+      const v0 = this.v0, v1 = this.v1, v2 = this.v2;
+      point.set(
+        QuadraticBezier(t2, v0.x, v1.x, v2.x),
+        QuadraticBezier(t2, v0.y, v1.y, v2.y)
+      );
+      return point;
+    }
+    copy(source) {
+      super.copy(source);
+      this.v0.copy(source.v0);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v0 = this.v0.toArray();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v0.fromArray(json.v0);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      return this;
+    }
+  };
+  var QuadraticBezierCurve3 = class extends Curve {
+    /**
+     * Constructs a new Quadratic Bezier curve.
+     *
+     * @param {Vector3} [v0] - The start point.
+     * @param {Vector3} [v1] - The control point.
+     * @param {Vector3} [v2] - The end point.
+     */
+    constructor(v0 = new Vector3(), v1 = new Vector3(), v2 = new Vector3()) {
+      super();
+      this.isQuadraticBezierCurve3 = true;
+      this.type = "QuadraticBezierCurve3";
+      this.v0 = v0;
+      this.v1 = v1;
+      this.v2 = v2;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector3} The position on the curve.
+     */
+    getPoint(t2, optionalTarget = new Vector3()) {
+      const point = optionalTarget;
+      const v0 = this.v0, v1 = this.v1, v2 = this.v2;
+      point.set(
+        QuadraticBezier(t2, v0.x, v1.x, v2.x),
+        QuadraticBezier(t2, v0.y, v1.y, v2.y),
+        QuadraticBezier(t2, v0.z, v1.z, v2.z)
+      );
+      return point;
+    }
+    copy(source) {
+      super.copy(source);
+      this.v0.copy(source.v0);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v0 = this.v0.toArray();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v0.fromArray(json.v0);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      return this;
+    }
+  };
+  var SplineCurve = class extends Curve {
+    /**
+     * Constructs a new 2D spline curve.
+     *
+     * @param {Array<Vector2>} [points] -  An array of 2D points defining the curve.
+     */
+    constructor(points = []) {
+      super();
+      this.isSplineCurve = true;
+      this.type = "SplineCurve";
+      this.points = points;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector2} The position on the curve.
+     */
+    getPoint(t2, optionalTarget = new Vector2()) {
+      const point = optionalTarget;
+      const points = this.points;
+      const p = (points.length - 1) * t2;
+      const intPoint = Math.floor(p);
+      const weight = p - intPoint;
+      const p0 = points[intPoint === 0 ? intPoint : intPoint - 1];
+      const p1 = points[intPoint];
+      const p2 = points[intPoint > points.length - 2 ? points.length - 1 : intPoint + 1];
+      const p3 = points[intPoint > points.length - 3 ? points.length - 1 : intPoint + 2];
+      point.set(
+        CatmullRom(weight, p0.x, p1.x, p2.x, p3.x),
+        CatmullRom(weight, p0.y, p1.y, p2.y, p3.y)
+      );
+      return point;
+    }
+    copy(source) {
+      super.copy(source);
+      this.points = [];
+      for (let i = 0, l = source.points.length; i < l; i++) {
+        const point = source.points[i];
+        this.points.push(point.clone());
+      }
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.points = [];
+      for (let i = 0, l = this.points.length; i < l; i++) {
+        const point = this.points[i];
+        data.points.push(point.toArray());
+      }
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.points = [];
+      for (let i = 0, l = json.points.length; i < l; i++) {
+        const point = json.points[i];
+        this.points.push(new Vector2().fromArray(point));
+      }
+      return this;
+    }
+  };
+  var Curves = /* @__PURE__ */ Object.freeze({
+    __proto__: null,
+    ArcCurve,
+    CatmullRomCurve3,
+    CubicBezierCurve,
+    CubicBezierCurve3,
+    EllipseCurve,
+    LineCurve,
+    LineCurve3,
+    QuadraticBezierCurve,
+    QuadraticBezierCurve3,
+    SplineCurve
+  });
   var IcosahedronGeometry = class _IcosahedronGeometry extends PolyhedronGeometry {
     /**
      * Constructs a new icosahedron geometry.
@@ -15372,6 +16017,119 @@
      */
     static fromJSON(data) {
       return new _TorusGeometry(data.radius, data.tube, data.radialSegments, data.tubularSegments, data.arc, data.thetaStart, data.thetaLength);
+    }
+  };
+  var TubeGeometry = class _TubeGeometry extends BufferGeometry {
+    /**
+     * Constructs a new tube geometry.
+     *
+     * @param {Curve} [path=QuadraticBezierCurve3] - A 3D curve defining the path of the tube.
+     * @param {number} [tubularSegments=64] - The number of segments that make up the tube.
+     * @param {number} [radius=1] -The radius of the tube.
+     * @param {number} [radialSegments=8] - The number of segments that make up the cross-section.
+     * @param {boolean} [closed=false] - Whether the tube is closed or not.
+     */
+    constructor(path = new QuadraticBezierCurve3(new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0)), tubularSegments = 64, radius = 1, radialSegments = 8, closed = false) {
+      super();
+      this.type = "TubeGeometry";
+      this.parameters = {
+        path,
+        tubularSegments,
+        radius,
+        radialSegments,
+        closed
+      };
+      const frames = path.computeFrenetFrames(tubularSegments, closed);
+      this.tangents = frames.tangents;
+      this.normals = frames.normals;
+      this.binormals = frames.binormals;
+      const vertex2 = new Vector3();
+      const normal = new Vector3();
+      const uv = new Vector2();
+      let P2 = new Vector3();
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      const indices = [];
+      generateBufferData();
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+      function generateBufferData() {
+        for (let i = 0; i < tubularSegments; i++) {
+          generateSegment(i);
+        }
+        generateSegment(closed === false ? tubularSegments : 0);
+        generateUVs();
+        generateIndices();
+      }
+      function generateSegment(i) {
+        P2 = path.getPointAt(i / tubularSegments, P2);
+        const N = frames.normals[i];
+        const B = frames.binormals[i];
+        for (let j = 0; j <= radialSegments; j++) {
+          const v2 = j / radialSegments * Math.PI * 2;
+          const sin = Math.sin(v2);
+          const cos = -Math.cos(v2);
+          normal.x = cos * N.x + sin * B.x;
+          normal.y = cos * N.y + sin * B.y;
+          normal.z = cos * N.z + sin * B.z;
+          normal.normalize();
+          normals.push(normal.x, normal.y, normal.z);
+          vertex2.x = P2.x + radius * normal.x;
+          vertex2.y = P2.y + radius * normal.y;
+          vertex2.z = P2.z + radius * normal.z;
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+        }
+      }
+      function generateIndices() {
+        for (let j = 1; j <= tubularSegments; j++) {
+          for (let i = 1; i <= radialSegments; i++) {
+            const a = (radialSegments + 1) * (j - 1) + (i - 1);
+            const b = (radialSegments + 1) * j + (i - 1);
+            const c = (radialSegments + 1) * j + i;
+            const d = (radialSegments + 1) * (j - 1) + i;
+            indices.push(a, b, d);
+            indices.push(b, c, d);
+          }
+        }
+      }
+      function generateUVs() {
+        for (let i = 0; i <= tubularSegments; i++) {
+          for (let j = 0; j <= radialSegments; j++) {
+            uv.x = i / tubularSegments;
+            uv.y = j / radialSegments;
+            uvs.push(uv.x, uv.y);
+          }
+        }
+      }
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.path = this.parameters.path.toJSON();
+      return data;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {TubeGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _TubeGeometry(
+        new Curves[data.path.type]().fromJSON(data.path),
+        data.tubularSegments,
+        data.radius,
+        data.radialSegments,
+        data.closed
+      );
     }
   };
   function cloneUniforms(src) {
@@ -30049,6 +30807,17 @@ void main() {
     ctx.fillRect(0, 0, size, size);
     return finish(c, false);
   }
+  function striationTexture(size = 256) {
+    const c = canvas(size, 64), ctx = c.getContext("2d");
+    for (let x = 0; x < size; x++) {
+      const u = x / size * 8 % 1;
+      const dark = u > 0.25 && u < 0.75 ? 1 : 0, zline = Math.abs(u) < 0.03 || Math.abs(u - 1) < 0.03 ? 1 : 0;
+      const g = 210 - dark * 85 - zline * 120 + (Math.abs(u - 0.5) < 0.04 ? 30 : 0);
+      ctx.fillStyle = `rgb(${g},${g},${g})`;
+      ctx.fillRect(x, 0, 1, 64);
+    }
+    return finish(c);
+  }
   var _sheetCache = /* @__PURE__ */ new Map();
   function cellSheetTexture({ base = "#d9b48c", edge = "#8a5a3c", nucleus = "#6b4a7a", cells = 8, size = 256, seed: seed2 = 4, nuclei = true, elong = 1, jitter = 0.8, edgeW = 0.09, tone = 0.12 } = {}) {
     const key = JSON.stringify(arguments[0] || {});
@@ -30409,6 +31178,35 @@ void main() {
 
   // src/world/parts.js
   var V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+  var COL = {
+    membrane: 14721136,
+    cytoplasmAnimal: 15914672,
+    nucleus: 6967208,
+    envelope: 9071816,
+    chromatin: 3942256,
+    nucleolus: 2760016,
+    mito: 13915452,
+    mitoInner: 15239264,
+    crista: 15970442,
+    ribosome: 9055276,
+    er: 6989528,
+    golgi: 15246912,
+    wall: 13227146,
+    plantMembrane: 14856304,
+    vacuole: 10475216,
+    chloro: 4168250,
+    granum: 2055714,
+    starch: 15855844,
+    bactWall: 13152874,
+    bactCyto: 12175318,
+    dna: 15249482,
+    plasmid: 3133600,
+    capsule: 14209184,
+    flagellum: 12105904,
+    chromA: 13124970,
+    chromB: 14721072,
+    lysosome: 8006202
+  };
   function blobGeo(r, { seg = 40, amp = 0.08, freq = 1.3, seed: seed2 = 0, sx = 1, sy = 1, sz = 1 } = {}) {
     const g = new SphereGeometry(r, seg, Math.max(8, Math.round(seg * 0.66)));
     const p = g.attributes.position, v2 = new Vector3();
@@ -30430,6 +31228,120 @@ void main() {
       if (o.isMesh || o.isInstancedMesh) o.userData.pick = id;
     });
     return obj;
+  }
+  var _mitoCache = /* @__PURE__ */ new Map();
+  function mitoOutline(A, B, n) {
+    const a = A - B, pts = [], wf = Math.min(0.2 * B, 2 * a / (n + 1) * 0.32), depth = B * 1.32, xs = [];
+    for (let i = 0; i < n; i++) xs.push(-a + (i + 1) * (2 * a) / (n + 1));
+    const finger = (x, sg) => {
+      const zc = sg * (B - depth + wf / 2);
+      pts.push(V(x - sg * wf / 2, 0, sg * B), V(x - sg * wf / 2, 0, zc));
+      for (let k = 1; k < 6; k++) {
+        const t2 = Math.PI * k / 6;
+        pts.push(V(x - sg * Math.cos(t2) * wf / 2, 0, zc - sg * Math.sin(t2) * wf / 2));
+      }
+      pts.push(V(x + sg * wf / 2, 0, zc), V(x + sg * wf / 2, 0, sg * B));
+    };
+    for (let i = 0; i < n; i++) {
+      if (i % 2 === 0) {
+        pts.push(V(xs[i] - wf * 1.6, 0, B));
+        finger(xs[i], 1);
+        pts.push(V(xs[i] + wf * 1.6, 0, B));
+      }
+    }
+    for (let k = 0; k <= 8; k++) {
+      const t2 = -Math.PI / 2 + Math.PI * k / 8;
+      pts.push(V(a + Math.cos(t2) * B, 0, -Math.sin(t2) * B));
+    }
+    for (let i = n - 1; i >= 0; i--) {
+      if (i % 2 === 1) {
+        pts.push(V(xs[i] + wf * 1.6, 0, -B));
+        finger(xs[i], -1);
+        pts.push(V(xs[i] - wf * 1.6, 0, -B));
+      }
+    }
+    for (let k = 0; k <= 8; k++) {
+      const t2 = Math.PI / 2 + Math.PI * k / 8;
+      pts.push(V(-a + Math.cos(t2) * B, 0, -Math.sin(t2) * B));
+    }
+    return { pts, a };
+  }
+  function sweepGeo(curve2, a, ry, th0, th1, nu, nv) {
+    const P2 = curve2.getSpacedPoints(nu), pos = [], idx = [];
+    for (let j = 0; j <= nv; j++) {
+      const th = th0 + (th1 - th0) * j / nv, s = Math.sin(th), y = ry * Math.cos(th);
+      for (let i = 0; i < nu; i++) {
+        const p = P2[i], ax = Math.abs(p.x);
+        pos.push(Math.sign(p.x) * (Math.min(ax, a) + Math.max(0, ax - a) * s), y, p.z * s);
+      }
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const i2 = (i + 1) % nu, A = j * nu + i, B = j * nu + i2, C = (j + 1) * nu + i, D = (j + 1) * nu + i2;
+      idx.push(A, C, B, B, C, D);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+  function mitochondrion(len = 4, rad = 1, seed2 = 1, { cut = false, detail = true } = {}) {
+    const g = new Group();
+    const outerMat = membraneMat(COL.mito, cut ? 0.5 : 0.36, 0.45, { key: "mito-o" + cut });
+    if (!detail) {
+      const m = new Mesh(new CapsuleGeometry(rad, Math.max(0.01, len - 2 * rad), 4, 10), bioMat({ color: COL.mito, key: "mito-s" }));
+      m.rotation.z = Math.PI / 2;
+      g.add(m);
+      tagPick(g, "mitochondrion");
+      g.userData.kind = "mitochondrion";
+      return g;
+    }
+    const ratio = Math.max(2, Math.round(len / rad * 4) / 4), n = Math.max(3, Math.round(ratio * 1.9)), A = ratio / 2;
+    const key = ratio + (cut ? "c" : "f");
+    let geo = _mitoCache.get(key);
+    if (!geo) {
+      const B = 0.84, { pts, a } = mitoOutline(A * 0.94, B, n);
+      const curve2 = new CatmullRomCurve3(pts, true, "centripetal");
+      const nu = Math.round(60 + n * 26);
+      const inner2 = sweepGeo(curve2, a, 0.82, cut ? Math.PI / 2 : 0.02, Math.PI - 0.02, nu, cut ? 7 : 12);
+      const oc = new CatmullRomCurve3(mitoOutline(A, 1, 0).pts, true, "centripetal");
+      const outer2 = sweepGeo(oc, A - 1, 1, cut ? Math.PI / 2 : 0, Math.PI, 72, cut ? 8 : 14);
+      let rims = null;
+      if (cut) {
+        const ri = new TubeGeometry(new CatmullRomCurve3(curve2.getSpacedPoints(nu).slice(0, -1), true), nu * 2, 0.035, 4, true);
+        const ro = new TubeGeometry(new CatmullRomCurve3(oc.getSpacedPoints(72).slice(0, -1), true), 160, 0.045, 4, true);
+        rims = { ri, ro };
+      }
+      geo = { inner: inner2, outer: outer2, rims };
+      _mitoCache.set(key, geo);
+    }
+    const k = rad;
+    const outer = new Mesh(geo.outer, outerMat);
+    outer.scale.setScalar(k);
+    outer.renderOrder = 2;
+    g.add(outer);
+    const inner = new Mesh(geo.inner, bioMat({ color: COL.mitoInner, side: DoubleSide, roughness: 0.55, rim: 16765600, rimStrength: 0.3, key: "mito-i2" }));
+    inner.scale.setScalar(k);
+    inner.userData.part = "inner membrane";
+    g.add(inner);
+    if (geo.rims) {
+      const ri = new Mesh(geo.rims.ri, bioMat({ color: 16761466, roughness: 0.5, key: "mito-ri" }));
+      ri.scale.setScalar(k);
+      g.add(ri);
+      const ro = new Mesh(geo.rims.ro, bioMat({ color: 12731694, roughness: 0.5, key: "mito-ro" }));
+      ro.scale.setScalar(k);
+      g.add(ro);
+      const rand = rng(seed2 * 97 + 5), gm = bioMat({ color: 15255696, roughness: 0.7, key: "mito-gran" });
+      for (let i = 0; i < 10; i++) {
+        const s = new Mesh(new SphereGeometry(0.05, 8, 6), gm);
+        s.position.set((rand() - 0.5) * (len / rad - 1.6), -0.25 - rand() * 0.3, (rand() - 0.5) * 0.9).multiplyScalar(k);
+        g.add(s);
+      }
+    }
+    tagPick(g, "mitochondrion");
+    inner.userData.pick = "mitochondrion";
+    g.userData.kind = "mitochondrion";
+    return g;
   }
   function redBloodCellGeo(r = 1, radial = 32, prof = 12) {
     const C0 = 0.81, C1 = 7.83, C2 = -4.39, R0 = 3.91, rings = [];
@@ -30938,7 +31850,7 @@ void main() {
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
   }
-  function sweepGeo(n, radial = 6) {
+  function sweepGeo2(n, radial = 6) {
     const g = new BufferGeometry();
     g.setAttribute("position", new Float32BufferAttribute(new Float32Array(n * (radial + 1) * 3), 3));
     const idx = [];
@@ -31236,10 +32148,10 @@ void main() {
     const NS = 18, ribs = [];
     for (let i = 0; i < 12; i++) [-1, 1].forEach((sg) => {
       const floating = i >= 10, end = floating ? 0.56 * Math.PI : 0.7 * Math.PI;
-      const bone = new Mesh(sweepGeo(NS), ribM);
+      const bone = new Mesh(sweepGeo2(NS), ribM);
       bone.userData.pick = floating ? "rib (floating rib)" : "rib";
       G.add(bone);
-      const cart = floating ? null : new Mesh(sweepGeo(8), cosM);
+      const cart = floating ? null : new Mesh(sweepGeo2(8), cosM);
       if (cart) {
         cart.userData.pick = "costal cartilage";
         G.add(cart);
@@ -32259,6 +33171,432 @@ void main() {
     return env2;
   }
 
+  // src/world/envs/circulation.js
+  function buildCirculation(ctx) {
+    const { low } = ctx, rand = rng(12);
+    const env2 = makeEnv("circulation", { unitUm: null, radius: 120, fog: { color: 1053724, density: 7e-3 }, params: { show: "o2" } });
+    const G = env2.group;
+    addLights(G, { sky: 16774384, ground: 2759716, hemi: 1.3, key: 1.5, keyPos: [30, 50, 60] });
+    const pts = [
+      ["RV", [-2.2, -3.2, 1.6]],
+      [null, [-1.2, 1.5, 2.4]],
+      ["PA", [-0.6, 6.5, 1.8]],
+      [null, [-4, 11, 1]],
+      [null, [-9, 15, 0.5]],
+      ["LUNGIN", [-12.5, 17.5, 0]],
+      [null, [-15.5, 19.5, 0.6]],
+      [null, [-17, 17, 0.4]],
+      ["LUNGOUT", [-15, 14.5, 0]],
+      [null, [-9, 12, -1.2]],
+      ["PV", [-2, 9, -2.2]],
+      [null, [3, 6.5, -2.2]],
+      ["LA", [3.6, 3.6, -1.2]],
+      [null, [3.4, 0.5, 0.2]],
+      ["LV", [2.6, -3, 0.8]],
+      [null, [1.2, 0.5, 1.6]],
+      ["AO", [0.8, 5.5, 1]],
+      [null, [2, 9, -0.6]],
+      [null, [3.8, 7, -3]],
+      ["DAO", [3.4, -4, -3.2]],
+      [null, [3, -14, -2.6]],
+      ["ART", [4, -22, -1]],
+      ["MUSCIN", [5.5, -29, 0.5]],
+      [null, [3.5, -33, 1.5]],
+      [null, [-1.5, -33, 1.5]],
+      ["MUSCOUT", [-3.5, -29, 0.5]],
+      ["VEIN", [-4, -22, -1]],
+      [null, [-4.5, -12, -2]],
+      ["VC", [-4.6, -4, -1.6]],
+      ["RA", [-3.8, 2.6, -0.4]],
+      [null, [-3.8, 0.2, 0.8]]
+    ];
+    const route = curve(pts.map((p) => p[1]), true);
+    const N = 2e3, samples = [];
+    for (let i = 0; i < N; i++) samples.push(route.getPointAt(i / N));
+    const uOf = (name) => {
+      const t2 = V(...pts.find((p) => p[0] === name)[1]);
+      let b = 0, bd = 1e9;
+      samples.forEach((s, i) => {
+        const d = s.distanceToSquared(t2);
+        if (d < bd) {
+          bd = d;
+          b = i;
+        }
+      });
+      return b / N;
+    };
+    const U = {};
+    pts.filter((p) => p[0]).forEach((p) => {
+      U[p[0]] = uOf(p[0]);
+    });
+    const inRange = (u, a, b) => a <= b ? u >= a && u <= b : u >= a || u <= b;
+    const sat = (u) => {
+      if (inRange(u, U.LUNGIN, U.LUNGOUT)) {
+        const f = (u - U.LUNGIN + 1) % 1 / ((U.LUNGOUT - U.LUNGIN + 1) % 1);
+        return 0.75 + 0.23 * Math.min(1, f / 0.35);
+      }
+      if (inRange(u, U.LUNGOUT, U.MUSCIN)) return 0.98;
+      if (inRange(u, U.MUSCIN, U.MUSCOUT)) {
+        const f = (u - U.MUSCIN + 1) % 1 / ((U.MUSCOUT - U.MUSCIN + 1) % 1);
+        return 0.98 - 0.23 * f;
+      }
+      return 0.75;
+    };
+    const oxyM = vesselMat(13115436, { opacity: 0.55, side: DoubleSide, key: "circ-oxy" }), deoM = vesselMat(6953516, { opacity: 0.55, side: DoubleSide, key: "circ-deo" });
+    [oxyM, deoM].forEach((m) => {
+      m.depthWrite = false;
+    });
+    const section = (a, b, mat, pick, r = 0.75) => {
+      const n = 40, sp = [];
+      let span = (b - a + 1) % 1;
+      for (let i = 0; i <= n; i++) sp.push(route.getPointAt((a + span * i / n) % 1));
+      const m = new Mesh(varTubeGeo(curve(sp), () => r, { seg: 80, radial: 14 }), mat);
+      m.userData.pick = pick;
+      m.renderOrder = 3;
+      G.add(m);
+      return m;
+    };
+    section(U.RV, U.LUNGIN, deoM, "pulmonary artery (deoxygenated blood to the lungs)");
+    section(U.LUNGOUT, U.LA, oxyM, "pulmonary vein (oxygenated blood to the heart)");
+    section(U.LV, U.MUSCIN, oxyM, "aorta and arteries (oxygenated blood to the body)", 0.85);
+    section(U.MUSCOUT, U.RA, deoM, "veins and vena cava (deoxygenated blood back to the heart)", 0.85);
+    section(U.LUNGIN, U.LUNGOUT, vesselMat(10498112, { opacity: 0.5, side: DoubleSide, key: "circ-lc" }), "capillaries in the lungs (gas exchange)", 0.4).material.depthWrite = false;
+    section(U.MUSCIN, U.MUSCOUT, vesselMat(10498112, { opacity: 0.5, side: DoubleSide, key: "circ-mc" }), "capillaries in the muscle", 0.4).material.depthWrite = false;
+    const heart = new Group();
+    G.add(heart);
+    const wallM = organMat(11022908, { opacity: 0.38, side: DoubleSide, key: "circ-heart" });
+    wallM.depthWrite = false;
+    const ch = (pos, s, mat, pick, seed2) => {
+      const m = new Mesh(blobGeo(1, { seg: 26, amp: 0.06, seed: seed2, sx: s[0], sy: s[1], sz: s[2] }), mat);
+      m.position.set(...pos);
+      m.userData.pick = pick;
+      heart.add(m);
+      return m;
+    };
+    const bOxy = bioMat({ color: 13114924, roughness: 0.4, opacity: 0.85, key: "circ-bo" }), bDeo = bioMat({ color: 6165540, roughness: 0.4, opacity: 0.85, key: "circ-bd" });
+    ch([-3.8, 2.6, -0.2], [2.2, 1.9, 2], bDeo, "right atrium (receives deoxygenated blood from the body)", 1);
+    ch([-2.3, -3, 1], [2.3, 3.2, 2], bDeo, "right ventricle (pumps blood to the lungs)", 2);
+    ch([3.6, 3.4, -1.2], [2, 1.8, 1.9], bOxy, "left atrium (receives oxygenated blood from the lungs)", 3);
+    ch([2.6, -3, 0.6], [2.2, 3.6, 2.1], bOxy, "left ventricle (pumps blood to the body)", 4);
+    const wall = new Mesh(blobGeo(1, { seg: 32, amp: 0.05, seed: 6, sx: 7.6, sy: 7.4, sz: 4.6 }), wallM);
+    wall.position.set(0.2, -0.6, 0.1);
+    wall.rotation.z = -0.25;
+    wall.userData.pick = "heart (muscular wall)";
+    heart.add(wall);
+    const sept = new Mesh(new BoxGeometry(0.6, 11, 4), organMat(9054256, { key: "circ-sep" }));
+    sept.position.set(0.1, -0.6, 0.2);
+    sept.rotation.z = -0.12;
+    sept.userData.pick = "septum (keeps oxygenated and deoxygenated blood apart)";
+    heart.add(sept);
+    const lungM = organMat(15376552, { opacity: 0.5, side: DoubleSide, key: "circ-lung" });
+    lungM.depthWrite = false;
+    [[-15, 16.5], [15, 16.5]].forEach(([x, y], i) => {
+      const l = new Mesh(blobGeo(1, { seg: 28, seed: 8 + i, sx: 4.2, sy: 6, sz: 3.6 }), lungM);
+      l.position.set(x, y, 0);
+      l.userData.pick = i ? "left lung" : "right lung";
+      G.add(l);
+    });
+    [[[-0.6, 6.5, 1.8], [5, 11, 1], [11, 15, 0.5], [13.5, 17.5, 0]], [[14, 14, 0], [9, 11.5, -1.2], [3.5, 8, -2.2], [3.6, 4.6, -1.2]]].forEach((p, i) => {
+      const m = new Mesh(varTubeGeo(curve(p), () => 0.7, { seg: 40, radial: 12 }), i ? oxyM : deoM);
+      m.userData.pick = i ? "pulmonary vein (oxygenated blood to the heart)" : "pulmonary artery (deoxygenated blood to the lungs)";
+      m.renderOrder = 3;
+      G.add(m);
+    });
+    const st = striationTexture(256);
+    const musM = bioMat({ color: 12865626, map: tiled(st, 1, 6), roughness: 0.6, opacity: 0.55, side: DoubleSide, key: "circ-mus" });
+    musM.depthWrite = false;
+    const mus = new Mesh(new CylinderGeometry(6.5, 6.5, 13, 28, 1), musM);
+    mus.rotation.z = Math.PI / 2;
+    mus.position.set(1, -31, 0.4);
+    mus.userData.pick = "leg muscle (respiring cells)";
+    G.add(mus);
+    const bedM = vesselMat(10103868, { opacity: 0.6, side: DoubleSide, key: "circ-bed" });
+    bedM.depthWrite = false;
+    for (let i = 0; i < 7; i++) {
+      const z = -3 + i;
+      const c = curve([[5, -27.5, z * 0.6], [3 + rand() * 2, -30 - rand() * 2, z], [-1 + rand() * 2, -31 - rand() * 2, z], [-3, -27.5, z * 0.6]]);
+      const m = new Mesh(varTubeGeo(c, () => 0.22, { seg: 30, radial: 8 }), bedM);
+      m.userData.pick = "capillaries in the muscle";
+      G.add(m);
+    }
+    const items = [];
+    const rider = (id, n, size, visible, offset = 0.45) => {
+      const geo = id === "rbc" ? redBloodCellGeo(size, 16, 8) : subGeo(id, size);
+      const mat = id === "rbc" ? new MeshStandardMaterial({ roughness: 0.6, color: 16777215 }) : subMat(id);
+      const im = new InstancedMesh(geo, mat, n);
+      im.frustumCulled = false;
+      im.userData.pick = { rbc: "red blood cell", o2: "oxygen (carried on haemoglobin)", co2: "carbon dioxide (symbol)", glucose: "glucose (dissolved in plasma)" }[id];
+      const ps = [];
+      for (let i = 0; i < n; i++) {
+        const a = rand() * 6.28, r = Math.sqrt(rand()) * offset;
+        ps.push({ u: i / n + rand() * 4e-3, ox: Math.cos(a) * r, oy: Math.sin(a) * r, rot: rand() * 6, w: (rand() - 0.5) * 2 });
+      }
+      G.add(im);
+      items.push({ id, im, ps, visible });
+      return im;
+    };
+    rider("rbc", low ? 70 : 140, 0.32, () => true, 0.42);
+    rider("o2", low ? 30 : 60, 0.34, (u) => inRange(u, (U.LUNGIN + 0.01) % 1, U.MUSCOUT) && env2.params.show !== "co2", 0.3);
+    rider("co2", low ? 24 : 44, 0.34, (u) => inRange(u, (U.MUSCIN + 0.012) % 1, U.LUNGOUT) && env2.params.show !== "o2", 0.45);
+    rider("glucose", low ? 16 : 30, 0.36, (u) => inRange(u, (U.ART - 0.02 + 1) % 1, (U.MUSCIN + 0.03) % 1) && env2.params.show !== "co2", 0.5);
+    const frames = route.computeFrenetFrames(400, true);
+    [0.03, 0.11, 0.2, 0.32, 0.45, 0.55, 0.65, 0.8, 0.9].forEach((u) => {
+      const a = route.getPointAt(u), b = route.getPointAt((u + 0.012) % 1);
+      const ar = arrow(a.clone().add(V(0, 0, 1.4)), b.clone().add(V(0, 0, 1.4)), 16773280, 0.12);
+      G.add(ar);
+    });
+    const lab = (t2, x, y, z = 3) => {
+      const s = labelSprite(t2, { font: 22, bg: "rgba(10,20,30,0.7)" });
+      s.position.set(x, y, z);
+      G.add(s);
+    };
+    lab("LUNGS", 0, 24);
+    lab("HEART (front view: its left side is on your right)", 0, -10.5, 5);
+    lab("LEG MUSCLE", 1, -39.5);
+    const M = new Matrix4(), Q = new Quaternion(), P2 = V(), S = V(), T = V(), col2 = new Color(), E = new Euler();
+    let beat = 0;
+    env2.updaters.push((dt) => {
+      beat += dt;
+      const surge = 0.7 + 0.5 * Math.max(0, Math.sin(beat * 7.3));
+      heart.scale.setScalar(1 + 0.02 * Math.max(0, Math.sin(beat * 7.3)));
+      for (const it of items) {
+        for (let i = 0; i < it.ps.length; i++) {
+          const p = it.ps[i];
+          p.u = (p.u + dt * 0.012 * surge) % 1;
+          route.getPointAt(p.u, P2);
+          const k = Math.min(399, Math.floor(p.u * 400));
+          P2.addScaledVector(frames.normals[k], p.ox).addScaledVector(frames.binormals[k], p.oy);
+          const vis = it.visible(p.u);
+          p.rot += dt * p.w;
+          if (it.id === "rbc") {
+            route.getTangentAt(p.u, T);
+            Q.setFromUnitVectors(V(0, 0, 1), T);
+            it.im.setColorAt(i, rbcColour(sat(p.u), col2));
+          } else Q.setFromEuler(E.set(p.rot, p.rot * 0.6, 0));
+          let k2 = vis ? 1 : 0;
+          const cam = ctx.camera;
+          if (k2 && cam) {
+            const d = cam.position.distanceTo(P2);
+            k2 = d < 1.2 ? 0 : d > 2 ? 1 : (d - 1.2) / 0.8;
+          }
+          M.compose(P2, Q, S.setScalar(k2));
+          it.im.setMatrixAt(i, M);
+        }
+        it.im.instanceMatrix.needsUpdate = true;
+        if (it.im.instanceColor) it.im.instanceColor.needsUpdate = true;
+      }
+    });
+    env2.onEnterVp = (id) => env2.set("show", id === "c_right" ? "co2" : "o2");
+    env2.vps = {
+      c_left: vp([10, 5, 36], [0, 5, 0]),
+      c_body: vp([22, -16, 30], [2, -18, 0]),
+      c_right: vp([-18, 4, 26], [-4, 4, 0])
+    };
+    env2.anchors = {
+      pv: route.getPointAt((U.PV + 5e-3) % 1).add(V(0, 1.2, 1)),
+      la: V(4.5, 5.4, 1.5),
+      lv: V(4.4, -4.5, 2.6),
+      aorta: route.getPointAt(U.AO).add(V(0, 1, 1)),
+      dao: V(4.6, -12, -1),
+      muscle: V(7, -27, 4),
+      muscap: route.getPointAt((U.MUSCIN + 0.02) % 1).add(V(0, 0, 1.5)),
+      vc: V(-5.8, -10, 0),
+      ra: V(-5.6, 3.8, 1.5),
+      rv: V(-4.4, -4.5, 2.6),
+      pa: route.getPointAt((U.PA + 0.01) % 1).add(V(-1, 0.6, 1)),
+      lungcap: route.getPointAt((U.LUNGIN + U.LUNGOUT) / 2).add(V(0, 0, 2)),
+      septum: V(0.1, -0.6, 2.6)
+    };
+    env2.hsRange = 120;
+    return env2;
+  }
+
+  // src/world/envs/muscle.js
+  function buildMuscle(ctx) {
+    const { low } = ctx, rand = rng(19);
+    const env2 = makeEnv("muscle", { unitUm: 1, radius: 220, fog: { color: 1840152, density: 45e-4 }, params: { gas: "o2", demand: "rest" } });
+    const G = env2.group;
+    addLights(G, { sky: 16773868, ground: 3942958, hemi: 1.7, key: 1.6, keyPos: [60, 90, 120] });
+    const R = 22, D = 27, L = 180, CR = 3.1;
+    const st = striationTexture(256);
+    const fibreM = bioMat({ color: 14708856, map: tiled(st, 14, 3), roughness: 0.6, mottle: 0.2, opacity: 0.6, side: DoubleSide, key: "mu-fibre" });
+    fibreM.depthWrite = false;
+    const centres = [];
+    [-90, 30, 150].forEach((a) => centres.push([D * Math.sin(a * Math.PI / 180), D * Math.cos(a * Math.PI / 180)]));
+    [[-90, 30], [30, 150], [150, 270]].forEach(([a, b], i) => {
+      const m = (a + b) / 2 * Math.PI / 180;
+      centres.push([2 * D * 0.866 * Math.sin(m), 2 * D * 0.866 * Math.cos(m)]);
+    });
+    const fibres = [];
+    centres.forEach(([y, z], i) => {
+      const isB = i === 1;
+      const x0 = -L / 2, x1 = isB ? -8 : L / 2, len = x1 - x0;
+      const g = new CylinderGeometry(R, R, len, 48, 1, isB);
+      g.rotateZ(Math.PI / 2);
+      g.translate((x0 + x1) / 2, y, z);
+      const m = new Mesh(g, fibreM);
+      m.userData.pick = "muscle fibre (muscle cell)";
+      m.renderOrder = 2;
+      G.add(m);
+      fibres.push({ y, z, isB, x1 });
+    });
+    const A = fibres[0], B = fibres[1];
+    const myoM = bioMat({ color: 12600914, map: tiled(st, 30, 1), roughness: 0.6, mottle: 0.1, key: "mu-myo" }), endM = bioMat({ color: 9054774, roughness: 0.7, key: "mu-myoend" });
+    const myoG = new CylinderGeometry(0.55, 0.55, 60, 8, 1);
+    myoG.rotateZ(Math.PI / 2);
+    const myo = [], step = low ? 2.4 : 1.55;
+    for (let yy = -R; yy <= R; yy += step * 0.866) for (let zz = -R; zz <= R; zz += step) {
+      const z2 = zz + (Math.round(yy / (step * 0.866)) % 2 ? step / 2 : 0);
+      if (Math.hypot(yy, z2) < R - 1.4) myo.push([yy, z2]);
+    }
+    const myoIM = new InstancedMesh(myoG, [myoM, endM, endM], myo.length);
+    myoIM.userData.pick = "myofibril (contractile filaments)";
+    const M = new Matrix4(), Q = new Quaternion(), P2 = V(), S = V(1, 1, 1);
+    myo.forEach(([yy, zz], i) => {
+      M.compose(P2.set(B.x1 - 30 - rand() * 0.6, B.y + yy, B.z + zz), Q.identity(), S.set(1, 1, 1));
+      myoIM.setMatrixAt(i, M);
+    });
+    G.add(myoIM);
+    const mitoIM = new InstancedMesh(new CapsuleGeometry(0.45, 1.4, 3, 8), bioMat({ color: COL.mito, roughness: 0.6, key: "mu-mito" }), low ? 80 : 180);
+    mitoIM.userData.pick = "mitochondrion (site of aerobic respiration)";
+    const zAxis = new Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2);
+    for (let i = 0; i < mitoIM.count; i++) {
+      const a = rand() * 6.28, rr = (R - 1.2) * Math.sqrt(rand());
+      M.compose(P2.set(B.x1 - 1.4 - rand() * 24, B.y + Math.cos(a) * rr, B.z + Math.sin(a) * rr), zAxis, S.setScalar(0.8 + rand() * 0.5));
+      mitoIM.setMatrixAt(i, M);
+    }
+    G.add(mitoIM);
+    const detailMito = [];
+    for (let i = 0; i < (low ? 2 : 5); i++) {
+      const mm = mitochondrion(2.6, 0.62, 7 + i, { cut: true });
+      const a = i * 1.3 + 0.5, rr = 6 + i * 2.6;
+      mm.position.set(B.x1 + 0.9, B.y + Math.cos(a) * rr, B.z + Math.sin(a) * rr);
+      mm.rotation.y = 0.3 + i * 0.4;
+      G.add(mm);
+      detailMito.push(mm);
+    }
+    const capB = new Mesh(new CircleGeometry(R, 48), membraneMat(13920884, 0.25, 0.3, { key: "mu-cap" }));
+    capB.rotation.y = Math.PI / 2;
+    capB.position.set(B.x1 - 0.05, B.y, B.z);
+    capB.userData.noPick = true;
+    G.add(capB);
+    const nucIM = new InstancedMesh(new SphereGeometry(1, 14, 10), bioMat({ color: COL.nucleus, roughness: 0.6, key: "mu-nuc" }), fibres.length * 3);
+    nucIM.userData.pick = "nucleus (fibres have many)";
+    fibres.forEach((f, i) => {
+      for (let k = 0; k < 3; k++) {
+        const a = k * 2.1 + i, x = -70 + k * 55 + i * 5;
+        if (f.isB && x > f.x1 - 4) {
+          M.compose(P2.set(0, 0, 0), Q, S.setScalar(0));
+          nucIM.setMatrixAt(i * 3 + k, M);
+          continue;
+        }
+        const n = V(0, Math.cos(a), Math.sin(a));
+        Q.setFromUnitVectors(V(0, 1, 0), n);
+        M.compose(P2.set(x, f.y + n.y * (R - 0.9), f.z + n.z * (R - 0.9)), Q, S.set(5, 0.9, 2.2));
+        nucIM.setMatrixAt(i * 3 + k, M);
+      }
+    });
+    G.add(nucIM);
+    const capM = bioMat({ color: 14186624, roughness: 0.45, opacity: 0.42, side: DoubleSide, rimStrength: 0.5, rim: 16767192, key: "mu-capw" });
+    capM.depthWrite = false;
+    const gaps = [[0, 0]];
+    [[1, 2], [0, 1], [2, 0]].forEach(([a, b]) => {
+      const p = centres[a], q = centres[b + 0];
+      gaps.push([(p[0] + q[0]) * 0.5 * 1.32, (p[1] + q[1]) * 0.5 * 1.32]);
+    });
+    const capCurves = gaps.map(([y, z], i) => curve([[-L / 2 - 10, y, z], [-30, y + (i ? 1 : 0.6), z + 0.5], [30, y - 0.5, z - 0.4], [L / 2 + 10, y, z]]));
+    capCurves.forEach((c, i) => {
+      const m = new Mesh(varTubeGeo(c, () => CR, { seg: 60, radial: 18 }), capM);
+      m.userData.pick = i ? "capillary (between the fibres)" : "capillary (wall one cell thick)";
+      m.renderOrder = 3;
+      G.add(m);
+    });
+    const rbcs = [];
+    capCurves.forEach((c) => {
+      for (let i = 0; i < (low ? 10 : 18); i++) rbcs.push({ c, u: i / (low ? 10 : 18) + rand() * 0.02, r: rand() * 6 });
+    });
+    const rbcIM = new InstancedMesh(redBloodCellGeo(2.7, 20, 8), new MeshStandardMaterial({ roughness: 0.6, color: 16777215 }), rbcs.length);
+    rbcIM.userData.pick = "red blood cell (carries oxygen bound to haemoglobin)";
+    rbcIM.frustumCulled = false;
+    G.add(rbcIM);
+    const tf = new Mesh(new BoxGeometry(L, 4 * D, 4 * D), new MeshStandardMaterial({ color: 10473710, transparent: true, opacity: 0.05, depthWrite: false, side: BackSide }));
+    tf.userData.pick = "tissue fluid";
+    G.add(tf);
+    const gate = A.y + R;
+    const box = { min: V(-26, A.y + R - 10, -3.5), max: V(26, 0, 3.5) };
+    const o2 = randomWalkers({ id: "o2", n: low ? 22 : 40, size: 1.5, box, axis: 1, dir: -1, jitter: 4, drift: 1.6, gate, rand });
+    const gl = randomWalkers({ id: "glucose", n: low ? 8 : 14, size: 1.5, box, axis: 1, dir: -1, jitter: 3, drift: 1, gate, rand });
+    const co2 = randomWalkers({ id: "co2", n: low ? 20 : 34, size: 1.5, box, axis: 1, dir: 1, jitter: 4, drift: 1.6, gate, rand });
+    G.add(o2.mesh, gl.mesh, co2.mesh);
+    const lab = (t2, x, y, z) => {
+      const s = labelSprite(t2, { font: 21, bg: "rgba(10,20,30,0.66)" });
+      s.position.set(x, y, z);
+      G.add(s);
+    };
+    lab("oxygenated blood in \u2192", -70, 9, 4);
+    lab("\u2192 blood out (less oxygen, more CO\u2082)", 62, 9, 4);
+    lab("symbols enlarged", 0, A.y + R - 13, 8);
+    const col2 = new Color(), T = V(), E = new Euler();
+    env2.updaters.push((dt) => {
+      const work = env2.params.demand === "exercise" ? 1.8 : 1;
+      const g = env2.params.gas;
+      o2.mesh.visible = g !== "co2";
+      gl.mesh.visible = g === "o2" || g === "glucose" || g === "all";
+      co2.mesh.visible = g !== "o2" && g !== "glucose";
+      o2.drift = 1.6 * work;
+      co2.drift = 1.6 * work;
+      gl.drift = 1 * work;
+      o2.update(dt);
+      gl.update(dt);
+      co2.update(dt);
+      for (let i = 0; i < rbcs.length; i++) {
+        const r = rbcs[i];
+        r.u = (r.u + dt * 0.03 * work) % 1;
+        r.c.getPointAt(r.u, P2);
+        r.c.getTangentAt(r.u, T);
+        Q.setFromUnitVectors(V(0, 0, 1), T).multiply(new Quaternion().setFromEuler(E.set(0, 0, r.r)));
+        let k2 = 1;
+        const cam = ctx.camera;
+        if (cam) {
+          const d = cam.position.distanceTo(P2);
+          k2 = d < 6 ? 0 : d > 9 ? 1 : (d - 6) / 3;
+        }
+        M.compose(P2, Q, S.set(k2 * 0.9, k2 * 0.9, k2 * 1.25));
+        rbcIM.setMatrixAt(i, M);
+        const unload = (work > 1 ? 0.45 : 0.25) * Math.max(0, Math.min(1, (P2.x + L / 2) / L));
+        rbcIM.setColorAt(i, rbcColour(0.98 - unload, col2));
+      }
+      rbcIM.instanceMatrix.needsUpdate = true;
+      if (rbcIM.instanceColor) rbcIM.instanceColor.needsUpdate = true;
+    });
+    env2.counts = () => ({ o2In: o2.forward, o2Back: o2.back, glIn: gl.forward, co2Out: co2.forward, co2Back: co2.back });
+    env2.onEnterVp = (id) => {
+      env2.set("gas", id === "mu_co2" ? "co2" : id === "mu_o2" ? "o2" : "all");
+    };
+    env2.vps = {
+      mu_tissue: vp([70, 40, 95], [0, -4, 0]),
+      mu_o2: vp([34, -3.6, 3.2], [0, -5.5, 0]),
+      mu_co2: vp([-34, -3.6, 3.2], [0, -5.5, 0]),
+      mu_fibre: vp([14, B.y + 10, B.z + 34], [B.x1 - 2, B.y, B.z])
+    };
+    env2.anchors = {
+      fibre: V(-40, A.y - R - 2, 10),
+      capillary: V(-30, CR + 1.5, 2),
+      between: V(50, 4, 12),
+      fluid: V(10, -3.2, 6),
+      rbc: V(-12, 4, 3),
+      o2: V(-8, -6, 5),
+      glucose: V(10, -8, 5),
+      co2: V(-14, -9, 5),
+      membrane: V(14, gate, 5),
+      myofibril: V(B.x1 + 0.5, B.y - 10, B.z + 4),
+      mito: V(B.x1 + 1.5, B.y + 7, B.z + 3),
+      nucleus: V(-70, A.y - R, 4)
+    };
+    env2.hsRange = 220;
+    return env2;
+  }
+
   // src/world/world.js
   var QUALITY = {
     high: { q: 1, pixelRatio: 1.5 },
@@ -32269,7 +33607,9 @@ void main() {
     airways: buildAirways,
     epithelium: buildEpithelium,
     alveoli: buildAlveoli,
-    barrier: buildBarrier
+    barrier: buildBarrier,
+    circulation: buildCirculation,
+    muscle: buildMuscle
   };
   var ENV_IDS = Object.keys(BUILDERS);
   var HS_RANGE = { torso: 30 };
