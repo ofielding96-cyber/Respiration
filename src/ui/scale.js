@@ -4,13 +4,13 @@ import { MiniViewer } from './viewer3d.js';
 import { SCALE_MAP } from '../content/stops.js';
 import { membraneMat, bioMat } from '../world/materials.js';
 import { V, COL, blobGeo, mitochondrion, redBloodCellGeo } from '../world/parts.js';
-import { curve, tubeMesh, subGeo, subMat } from '../world/renalkit.js';
+import { curve, tubeMesh, subGeo, subMat } from '../world/kit.js';
 import { t } from '../i18n/strings.js';
 
 /**
  * The scale system:
- *  - biological levels (room → body → organ → tissue → cell → molecular) with step buttons that travel between them
- *    for the current subject (the renal system, or the treatment clinic);
+ *  - biological levels (room → body → organ → tissue → cell → organelle → molecular) with step buttons that travel between them
+ *    for the current subject (the respiratory pathway, or the exercise lab);
  *  - a scale bar that is ONLY drawn when the current view is calibrated (env.unitUm), measured at the centre of view;
  *  - the equivalent magnification of the image on this screen;
  *  - a clear note of what is enlarged or illustrative in each view;
@@ -18,27 +18,29 @@ import { t } from '../i18n/strings.js';
  *  - the "Compare sizes" ladder (powers of ten) and the specimen inspector.
  */
 export const LEVELS = {
-  room: { name: 'Room (human scale)', short: 'Room', dims: 'People ≈ 1.7 m tall; a dialysis machine ≈ 1.3 m.', text: 'Normal human scale: metres and centimetres.' },
-  body: { name: 'Whole body', short: 'Body', dims: 'Each kidney ≈ 11 cm long; bladder holds ≈ 0.4–0.6 dm³.', text: 'Organs and organ systems.' },
-  organ: { name: 'Organ level', short: 'Organ', dims: 'Kidney ≈ 11 × 6 × 3 cm; cortex ≈ 1 cm thick.', text: 'One kidney, cut open.' },
-  tissue: { name: 'Tissue level', short: 'Tissue', dims: 'A nephron’s tubule ≈ 50 µm wide and ≈ 3–5 cm long in total; glomerulus ≈ 0.2 mm across.', text: 'Tubules and blood vessels.' },
-  cell: { name: 'Cell level', short: 'Cell', dims: 'Tubule cells ≈ 10–20 µm; red blood cells ≈ 7–8 µm; capillaries ≈ 5–10 µm wide.', text: 'Cells, seen from outside or inside.' },
-  molecular: { name: 'Molecular level', short: 'Molecular', dims: 'Water molecule ≈ 0.3 nm · urea ≈ 0.5 nm · glucose ≈ 0.9 nm · albumin ≈ 7 nm.', text: 'Molecules and membranes, far beyond the resolution of a light microscope.' }
+  room: { name: 'Room (human scale)', short: 'Room', dims: 'People ≈ 1.7 m tall; an exercise bike ≈ 1.1 m high.', text: 'Normal human scale: metres and centimetres.' },
+  body: { name: 'Whole body', short: 'Body', dims: 'Each lung ≈ 25 cm tall; trachea ≈ 11 cm long and ≈ 2 cm wide.', text: 'Organs and organ systems.' },
+  organ: { name: 'Organ level', short: 'Organ', dims: 'Bronchi ≈ 1–1.5 cm wide; heart ≈ 12 cm long.', text: 'The lungs, airways and heart.' },
+  tissue: { name: 'Tissue level', short: 'Tissue', dims: 'An alveolus ≈ 0.2–0.25 mm across; terminal bronchiole ≈ 0.5 mm wide; muscle fibre ≈ 50 µm wide.', text: 'Alveoli, capillaries and muscle fibres.' },
+  cell: { name: 'Cell level', short: 'Cell', dims: 'Red blood cell ≈ 7.5 µm; capillary ≈ 5–10 µm wide; air–blood barrier ≈ 0.5 µm thick; yeast cell ≈ 5 µm.', text: 'Cells, seen from outside or inside.' },
+  organelle: { name: 'Organelle level', short: 'Organelle', dims: 'Mitochondrion ≈ 1–2 µm long; cristae ≈ 20–30 nm wide.', text: 'Structures inside cells, near the limit of a light microscope.' },
+  molecular: { name: 'Molecular level', short: 'Molecular', dims: 'Oxygen molecule ≈ 0.3 nm · carbon dioxide ≈ 0.4 nm · glucose ≈ 0.9 nm · haemoglobin ≈ 5.5 nm.', text: 'Molecules and membranes, far beyond the resolution of a light microscope.' }
 };
-const ORDER = ['room', 'body', 'organ', 'tissue', 'cell', 'molecular'];
+const ORDER = ['room', 'body', 'organ', 'tissue', 'cell', 'organelle', 'molecular'];
 
 // what is real and what is illustrative at each stop
 const NOTES = {
-  body: 'ILLUSTRATIVE body model: organ positions realistic, shapes simplified; not to scale.',
-  molecules: 'ILLUSTRATIVE: molecules hugely enlarged and simplified; atoms shown as coloured balls.',
-  k_cut: 'Calibrated (1 unit = 5 mm). Nephron shown much enlarged.', k_nephrons: 'Calibrated organ (1 unit = 5 mm). Nephrons hugely enlarged so you can see one.', k_pelvis: 'Calibrated (1 unit = 5 mm).',
-  nephron: 'ILLUSTRATIVE: proportions simplified and NOT to scale – the real loop is far longer relative to its width.',
-  g_flow: 'Calibrated (1 unit = 1 µm). Filtered molecules hugely enlarged so they are visible.', g_cap: 'Calibrated (1 unit = 1 µm). Molecules hugely enlarged.', g_barrier: 'Calibrated close-up (1 unit = 10 nm). Molecules shown roughly to scale; the barrier is simplified.',
-  pct: 'Calibrated (1 unit = 1 µm). Molecules hugely enlarged and far fewer than in reality.',
-  loop: 'ILLUSTRATIVE: the loop is drawn much shorter and wider than in reality; not to scale.',
-  d_lumen: 'Calibrated (1 unit = 1 µm). Molecules hugely enlarged.', d_blood: 'Calibrated (1 unit = 1 µm). Molecules hugely enlarged.', d_papilla: 'Calibrated (1 unit = 1 µm).', d_cell: 'Calibrated close-up (1 unit = 1 nm). Water channels simplified.',
-  clinic: 'Real human scale (illustrative room).',
-  dy_fibres: 'Fibres calibrated (1 unit = 20 µm, a fibre ≈ 0.2 mm wide). A short section of the cartridge, cut open: a real dialyser has about 10 000 fibres in a tube about 4 cm wide and 25 cm long.', dy_membrane: 'Calibrated close-up (1 unit = 1 nm). Molecules shown at about true relative size; pores simplified.'
+  torso: 'ILLUSTRATIVE body model: organ positions realistic, shapes simplified; breathing movements exaggerated in Checkpoint 2.',
+  airways: 'ILLUSTRATIVE: only the first ten of about 23 generations of branching are shown; lengths shortened.',
+  epithelium: 'Calibrated (1 unit = 1 µm). Cilia ≈ 6 µm long. Dust and bacteria shown at roughly real size.',
+  alveoli: 'Calibrated (1 unit = 10 µm). The capillary network is simplified; molecules hugely enlarged.',
+  barrier: 'ILLUSTRATIVE: layers drawn about 20× thicker than real; molecules are enlarged symbols and far fewer than in reality.',
+  circulation: 'ILLUSTRATIVE route diagram: heart, lungs and muscle not to scale; vessels greatly shortened.',
+  muscle: 'Calibrated (1 unit = 1 µm). Molecules are enlarged symbols.',
+  mito: 'ILLUSTRATIVE: a mitochondrion (≈ 2 µm long) greatly enlarged; molecules are symbols on schematic routes.',
+  molecules: 'Ball-and-stick models (1 unit = 0.1 nm): atoms drawn smaller than real so the bonds are visible.',
+  anaerobic: 'ILLUSTRATIVE: cells and molecules not to scale; molecules are enlarged symbols.',
+  lab: 'Real human scale (illustrative room). All readings are SIMULATED for a fictional participant.'
 };
 const SCREEN_MM_PER_PX = 25.4 / 96; // CSS pixel ≈ 0.26 mm
 
@@ -54,7 +56,7 @@ export function fmtLen(um) {
 
 export class ScaleHud {
   constructor(app) {
-    this.app = app; this.shown = null; this.subject = 'renal';
+    this.app = app; this.shown = null; this.subject = 'resp';
     this.steps = {};
     const stepRow = h('div', { class: 'scale-steps', role: 'group', 'aria-label': 'Biological scale: travel between levels' },
       h('span', { class: 'scale-title' }, 'Scale:'),
@@ -102,7 +104,7 @@ export class ScaleHud {
     this.pauseBtn.setAttribute('aria-pressed', String(w.bioPaused));
     this.pauseBtn.textContent = (w.bioPaused ? '▶ ' + t('scale.resume') : '⏸ ' + t('scale.pause')) + ' (B)';
     document.body.classList.toggle('bio-paused', w.bioPaused);
-    toast(w.bioPaused ? 'Biology paused: flowing blood, filtrate and moving molecules are frozen. You can still move, look and click.' : 'Biology resumed.', 'info', 3500);
+    toast(w.bioPaused ? 'Biology paused: flowing blood, breathing and moving molecules are frozen. You can still move, look and click.' : 'Biology resumed.', 'info', 3500);
   }
 
   /** called each frame */
@@ -128,7 +130,7 @@ export class ScaleHud {
     ORDER.forEach(k => { this.steps[k].disabled = !SCALE_MAP[subj]?.[k]; });
     const envId = app.world.current?.id;
     this.note.textContent = NOTES[st.id] || NOTES[envId] || '';
-    this.steps.room.hidden = subj !== 'treat';
+    this.steps.room.hidden = subj !== 'lab';
     this.note.classList.toggle('illus', /ILLUSTRATIVE/.test(this.note.textContent));
     this.updateBar();
   }
@@ -160,50 +162,59 @@ export class ScaleHud {
   openCompare() {
     const app = this.app; app.nav.exitLock();
     const ITEMS = [
-      { name: 'Kidney (length)', um: 110000, range: '10–12 cm' },
-      { name: 'Nephron tubule (total length)', um: 35000, range: '≈ 3–5 cm (coiled)' },
-      { name: 'Glomerulus', um: 200, range: '≈ 0.2 mm across' },
-      { name: 'Dialysis fibre (inside width)', um: 200, range: '≈ 0.2 mm' },
-      { name: 'Tubule (width)', um: 50, range: '≈ 40–60 µm' },
-      { name: 'Tubule cell', um: 15, range: '≈ 10–20 µm' },
+      { name: 'Lung (height)', um: 250000, range: '≈ 24–27 cm' },
+      { name: 'Trachea (width)', um: 20000, range: '≈ 1.5–2.5 cm' },
+      { name: 'Terminal bronchiole (width)', um: 500, range: '≈ 0.5 mm' },
+      { name: 'Alveolus', um: 220, range: '≈ 0.2–0.25 mm across' },
+      { name: 'Muscle fibre (width)', um: 50, range: '≈ 10–100 µm' },
       { name: 'Red blood cell', um: 7.5, range: '7–8 µm' },
-      { name: 'Microvillus (length)', um: 1, range: '≈ 1–3 µm' },
-      { name: 'Albumin (plasma protein)', um: 0.007, range: '≈ 7 nm' },
-      { name: 'Water channel (aquaporin)', um: 0.006, range: '≈ 6 nm across' },
+      { name: 'Lung capillary (width)', um: 7, range: '≈ 5–10 µm' },
+      { name: 'Yeast cell', um: 5, range: '≈ 3–8 µm' },
+      { name: 'Mitochondrion (length)', um: 1.5, range: '≈ 1–2 µm' },
+      { name: 'Air–blood barrier (thickness)', um: 0.5, range: '≈ 0.2–0.6 µm' },
+      { name: 'Haemoglobin', um: 0.0055, range: '≈ 5.5 nm' },
       { name: 'Glucose molecule', um: 0.0009, range: '≈ 0.9 nm' },
-      { name: 'Urea molecule', um: 0.0005, range: '≈ 0.5 nm' },
-      { name: 'Water molecule', um: 0.0003, range: '≈ 0.3 nm' }
+      { name: 'Carbon dioxide molecule', um: 0.0004, range: '≈ 0.4 nm long' },
+      { name: 'Oxygen molecule', um: 0.0003, range: '≈ 0.3 nm' }
     ];
     const W = 680, ROW = 24, HH = 40 + ITEMS.length * ROW, L = 210, R = 20, lo = -4, hi = 6;
     const X = (um) => L + (Math.log10(um) - lo) / (hi - lo) * (W - L - R);
-    let s = `<svg viewBox="0 0 ${W} ${HH}" class="ladder" role="img" aria-label="Sizes on a powers-of-ten scale, from a kidney (11 cm) to a water molecule (0.3 nm).">`;
+    let s = `<svg viewBox="0 0 ${W} ${HH}" class="ladder" role="img" aria-label="Sizes on a powers-of-ten scale, from a lung (25 cm) to an oxygen molecule (0.3 nm).">`;
     for (let e = lo; e <= hi; e++) s += `<line x1="${X(10 ** e)}" x2="${X(10 ** e)}" y1="20" y2="${HH - 6}" class="ch-grid"/><text x="${X(10 ** e)}" y="14" text-anchor="middle" class="ch-tick">${fmtLen(10 ** e)}</text>`;
     ITEMS.forEach((it, i) => { const y = 34 + i * ROW; s += `<text x="${L - 8}" y="${y + 4}" text-anchor="end" class="ch-tick">${it.name}</text><line x1="${L}" x2="${X(it.um)}" y1="${y}" y2="${y}" class="ladder-bar"/><circle cx="${X(it.um)}" cy="${y}" r="5" class="ladder-dot"><title>${it.name}: ${fmtLen(it.um)}</title></circle>`; });
     s += '</svg>';
-    const table = h('table', { class: 'compare small' }, h('thead', {}, h('tr', {}, h('th', {}, 'Structure'), h('th', {}, 'Typical size used'), h('th', {}, 'Range'), h('th', {}, 'Times smaller than a kidney'))),
-      h('tbody', {}, ITEMS.map(it => h('tr', {}, h('td', {}, it.name), h('td', {}, fmtLen(it.um)), h('td', {}, it.range), h('td', {}, it.um === 110000 ? '–' : '≈ ' + Number((110000 / it.um).toPrecision(2)).toLocaleString('en-GB'))))));
+    const table = h('table', { class: 'compare small' }, h('thead', {}, h('tr', {}, h('th', {}, 'Structure'), h('th', {}, 'Typical size used'), h('th', {}, 'Range'), h('th', {}, 'Times smaller than a lung'))),
+      h('tbody', {}, ITEMS.map(it => h('tr', {}, h('td', {}, it.name), h('td', {}, fmtLen(it.um)), h('td', {}, it.range), h('td', {}, it.um === 250000 ? '–' : '≈ ' + Number((250000 / it.um).toPrecision(2)).toLocaleString('en-GB'))))));
     app.store.flag('compareUsed');
-    openModal({ title: 'Compare sizes: from kidney to molecule', wide: true, content: h('div', {},
-      h('p', { class: 'muted small' }, 'Each vertical line is TEN TIMES bigger than the one to its left (a powers-of-ten, or logarithmic, scale). A normal scale cannot show a kidney and a water molecule together: the molecule would be hundreds of millions of times too small to see.'),
+    openModal({ title: 'Compare sizes: from lung to molecule', wide: true, content: h('div', {},
+      h('p', { class: 'muted small' }, 'Each vertical line is TEN TIMES bigger than the one to its left (a powers-of-ten, or logarithmic, scale). A normal scale cannot show a lung and an oxygen molecule together: the molecule would be nearly a billion times too small to see.'),
       h('div', { class: 'compare-svg', html: s }), table,
-      h('p', { class: 'small' }, h('strong', {}, 'Orders of magnitude: '), 'a red blood cell (≈ 7.5 µm) is about 1000 times wider than an albumin molecule (≈ 7 nm), and that is why the kidney filter can hold back cells and proteins but let small molecules such as glucose and urea through.')) });
+      h('p', { class: 'small' }, h('strong', {}, 'Orders of magnitude: '), 'a red blood cell (≈ 7.5 µm) is about 15 times wider than the air–blood barrier is thick (≈ 0.5 µm), and the barrier is over a thousand times thicker than an oxygen molecule (≈ 0.3 nm). That thin barrier is why diffusion across it takes less than a second.')) });
   }
 }
 
 // ---------------- specimen inspector ----------------
 const fitTo = (g, size = 2) => { const b = new THREE.Box3().setFromObject(g), s = b.getSize(V()); const k = size / Math.max(s.x, s.y, s.z); g.scale.setScalar(k); g.position.sub(b.getCenter(V()).multiplyScalar(k)); const w = new THREE.Group(); w.add(g); return w; };
 export const SPECIMENS = {
-  kidney: { name: 'Kidney', um: 110000, build: () => { const g = new THREE.Group(); const m = new THREE.Mesh(blobGeo(1, { seg: 48, amp: 0.04, sx: 1, sy: 0.55, sz: 0.4, seed: 3 }), bioMat({ color: 0x8e3b36, roughness: 0.6, key: 'insp-k' })); g.add(m); const p = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), bioMat({ color: 0xf0d9a0, key: 'insp-kp' })); p.position.set(0, -0.42, 0); g.add(p); const u = tubeMesh(curve([[0, -0.5, 0], [0.1, -0.9, 0.1], [0.05, -1.4, 0.1]]), 0.05, bioMat({ color: 0xf0d9a0, key: 'insp-u' }), 20, 8); g.add(u); g.rotation.z = Math.PI / 2; return fitTo(g); } },
-  glomerulus: { name: 'Glomerulus in its capsule', um: 200, build: () => { const g = new THREE.Group(); const mat = bioMat({ color: 0xc8282c, key: 'insp-g' }); for (let i = 0; i < 9; i++) { const pts = []; const a0 = i * 0.7, b0 = i * 1.3; for (let k = 0; k <= 10; k++) { const tt = k / 10 * Math.PI * 2; pts.push(V(Math.cos(tt + a0) * Math.sin(tt * 0.5 + b0), Math.sin(tt + b0), Math.cos(tt * 1.5 + a0) * 0.9)); } g.add(tubeMesh(curve(pts, true), 0.18, mat, 40, 8)); } const c = new THREE.Mesh(new THREE.SphereGeometry(1.6, 28, 18, 0, Math.PI * 2, 0.5, Math.PI - 0.5), bioMat({ color: 0xf0d9a0, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, key: 'insp-bc' })); c.rotation.z = Math.PI / 2; g.add(c); return fitTo(g); } },
-  cell: { name: 'Tubule cell (with microvilli)', um: 15, build: () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.6, 1.4), bioMat({ color: 0xe8b07a, opacity: 0.85, key: 'insp-c' }))); const mvG = new THREE.CapsuleGeometry(0.03, 0.25, 2, 6), mvM = bioMat({ color: 0xf2c896, key: 'insp-mv' }); for (let i = 0; i < 100; i++) { const m = new THREE.Mesh(mvG, mvM); m.position.set(-0.63 + (i % 10) * 0.14, 0.95, -0.63 + Math.floor(i / 10) * 0.14); g.add(m); } const n = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 12), bioMat({ color: COL.nucleus, key: 'insp-n' })); n.position.y = 0.1; g.add(n); for (let i = 0; i < 6; i++) { const mt = mitochondrion(0.35, 0.08, i, { detail: false }); mt.position.set(-0.45 + i * 0.18, -0.55, 0.3 * Math.sin(i)); mt.rotation.z = Math.PI / 2; g.add(mt); } return fitTo(g); } },
+  lung: { name: 'Lung', um: 250000, build: () => fitTo(new THREE.Mesh(blobGeo(1, { seg: 48, amp: 0.05, sx: 0.55, sy: 1, sz: 0.5, seed: 4 }), bioMat({ color: 0xd88a8e, roughness: 0.7, mottle: 0.35, key: 'insp-lung' }))) },
+  alveolus: { name: 'Alveolus (cut open) with capillaries', um: 220, build: () => {
+    const g = new THREE.Group();
+    const shell = new THREE.SphereGeometry(1, 40, 28, 0, Math.PI * 2, 0.55, Math.PI - 0.55);
+    g.add(new THREE.Mesh(shell, bioMat({ color: 0xf0b4b0, roughness: 0.6, side: THREE.DoubleSide, key: 'insp-alv' })));
+    const capM = bioMat({ color: 0xb8202c, key: 'insp-cap' });
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; const pts = []; for (let k = 0; k <= 16; k++) { const th = 0.6 + k / 16 * (Math.PI - 1.2); pts.push(V(Math.sin(th) * Math.cos(a + k * 0.05) * 1.04, Math.cos(th) * 1.04, Math.sin(th) * Math.sin(a + k * 0.05) * 1.04)); } g.add(tubeMesh(curve(pts), 0.035, capM, 32, 8)); }
+    return fitTo(g);
+  } },
+  fibre: { name: 'Muscle fibre (section)', um: 50, build: () => { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2.2, 32), bioMat({ color: 0xa83a46, roughness: 0.6, mottle: 0.3, key: 'insp-fib' })); c.rotation.z = Math.PI / 2; g.add(c); return fitTo(g); } },
   rbc: { name: 'Red blood cell', um: 7.5, build: () => fitTo(new THREE.Mesh(redBloodCellGeo(1), bioMat({ color: 0xc62f2f, key: 'insp-rbc' }))) },
-  albumin: { name: 'Albumin (plasma protein)', um: 0.007, build: () => fitTo(new THREE.Mesh(subGeo('protein', 1), subMat('protein'))) },
-  aquaporin: { name: 'Water channel (aquaporin)', um: 0.006, build: () => { const g = new THREE.Group(); const m = bioMat({ color: 0x5a52c8, key: 'insp-aq' }); for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.4, 16), m); c.position.set(Math.cos(i * Math.PI / 2) * 0.36, 0, Math.sin(i * Math.PI / 2) * 0.36); g.add(c); } return fitTo(g); } },
+  yeast: { name: 'Yeast cell', um: 5, build: () => fitTo(new THREE.Mesh(blobGeo(1, { seg: 32, amp: 0.04, sx: 0.85, sy: 1, sz: 0.85, seed: 7 }), membraneMat(0xe8d6a0, 0.8, 0.4, { key: 'insp-yeast' }))) },
+  mito: { name: 'Mitochondrion (cut open)', um: 1.5, build: () => fitTo(mitochondrion(4, 1, 3, { cut: true })) },
   glucose: { name: 'Glucose molecule', um: 0.0009, build: () => fitTo(new THREE.Mesh(subGeo('glucose', 1), subMat('glucose'))) },
-  urea: { name: 'Urea molecule', um: 0.0005, build: () => fitTo(new THREE.Mesh(subGeo('urea', 1), subMat('urea'))) }
+  co2: { name: 'Carbon dioxide molecule', um: 0.0004, build: () => fitTo(new THREE.Mesh(subGeo('co2', 1), subMat('co2'))) },
+  o2: { name: 'Oxygen molecule', um: 0.0003, build: () => fitTo(new THREE.Mesh(subGeo('o2', 1), subMat('o2'))) }
 };
 
-export function openInspector(app, preset = ['glomerulus', 'cell', 'rbc']) {
+export function openInspector(app, preset = ['alveolus', 'rbc', 'mito']) {
   app.nav.exitLock();
   let mode = 'equal', chosen = preset.slice();
   const holder = h('div', { class: 'viewer insp-viewer' });

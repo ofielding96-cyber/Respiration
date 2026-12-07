@@ -90,7 +90,7 @@ export function flowAlong(crv, { types, radius = 1, speed = 0.05, rand = Math.ra
     group, meshes, speed, hideNear: null,
     update(dt) {
       for (const p of parts) {
-        p.u = (((p.u + dt * api.speed * p.sp) % 1) + 1) % 1;
+        const du = dt * api.speed * p.sp; if (Number.isFinite(du)) p.u = (((p.u + du) % 1) + 1) % 1;
         const k = Math.min(199, Math.floor(p.u * 200));
         crv.getPointAt(p.u, P);
         P.addScaledVector(frames.normals[k], p.ox).addScaledVector(frames.binormals[k], p.oy);

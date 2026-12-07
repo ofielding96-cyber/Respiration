@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { h } from './dom.js';
-import { setParticleFocus, getParticleFocus, particleIds } from '../world/renalkit.js';
-import { kidneyMinute, permeability, filtrateVolume, DIALYSIS_FLUIDS, NORMAL } from '../sim/renal.js';
+import { setParticleFocus, getParticleFocus, particleIds } from '../world/kit.js';
+import { hbSaturation, bloodGas, INTENSITIES } from '../sim/respiration.js';
 
 /**
  * The controls panel for the current environment (#env-ctrl, bottom right). Rebuilt when the environment or stop
- * changes; live read-outs are refreshed by update(). Every number shown comes from the shared model (sim/renal.js).
+ * changes; live read-outs are refreshed by update(). Every number shown comes from the shared model (sim/respiration.js).
  */
 export class EnvControls {
   constructor(app) {
@@ -28,7 +28,7 @@ export class EnvControls {
     if (notes.length) body.append(h('details', { class: 'ec-why' }, h('summary', {}, 'About this model'), ...notes));
     // V1.1: isolate one substance's particles (the others fade). Offered wherever the scene has particles.
     const ids = env.group ? particleIds(env.group) : [];
-    const NAMES = { water: 'Water', glucose: 'Glucose', urea: 'Urea', ions: 'Ions', protein: 'Proteins', rbc: 'Red blood cells', adh: 'ADH' };
+    const NAMES = { o2: 'Oxygen', co2: 'Carbon dioxide', n2: 'Nitrogen', glucose: 'Glucose', water: 'Water', lactic: 'Lactic acid', ethanol: 'Ethanol', pyruvate: 'Pyruvate', atp: 'ATP', rbc: 'Red blood cells' };
     const list = Object.keys(NAMES).filter(k => ids.includes(k));
     if (list.length > 1) {
       if (getParticleFocus() && !list.includes(getParticleFocus())) setParticleFocus(null);
@@ -58,76 +58,97 @@ export class EnvControls {
   tool(label, name) { return h('button', { class: 'btn small', onclick: () => this.app.openTool(name) }, label); }
 
   // ---------------- environments
-  body(env, body, stopId) {
-    // V1.2: anatomical views. Front / back move the camera (the guided stop is restored by “Front”); “Urinary system”
-    // fades every other organ.
-    const nav = this.app.nav;
-    const look = (pos, at) => nav.fadeTo(() => { nav.pos.set(...pos); nav.setLook(new THREE.Vector3(...at).sub(nav.pos)); nav.applyCamera(); });
-    body.append(this.seg('View', [['front', 'Front'], ['back', 'Back']], 'front', (v) => v === 'front' ? nav.resetPosition() : look([0.3, 1.0, -14.5], [0, 0.6, -0.8])));
-    body.append(this.seg('Show', [['all', 'Whole body'], ['urinary', 'Urinary system only']], env.params.view || 'all', (v) => env.set('view', v)));
-    if (stopId === 'b_water') body.append(h('p', { class: 'small' }, 'Water is lost during breathing, through sweating and in urine. Sweating is regulated to control body TEMPERATURE (thermoregulation). Only the kidneys adjust how much water is lost to keep the blood’s water content constant (osmoregulation).'),
-      h('div', { class: 'btn-col' }, this.tool('Water balance board', 'waterBalance'), this.tool('Body cells and osmosis', 'osmosisCells')));
-    else if (stopId === 'b_brain') body.append(h('p', { class: 'small' }, 'Higher Tier: the pituitary gland releases ADH into the blood. The ring shows the negative feedback loop.'),
-      h('div', { class: 'btn-col' }, this.tool('Homeostasis simulator', 'homeostasis')));
-    else if (stopId === 'b_urine') body.append(h('p', { class: 'small' }, 'Urine is stored in the bladder and leaves through the urethra. Removing urea in urine is EXCRETION (waste made by the body’s cells); getting rid of undigested food is egestion.'));
+  torso(env, body, stopId) {
+    const nav = this.app.nav, mech = stopId.startsWith('m_');
+    const look = (v) => nav.fadeTo(() => { nav.pos.copy(v.pos); nav.setLook(v.look.clone().sub(nav.pos)); nav.applyCamera(); });
+    body.append(this.seg('View', [['front', 'Front'], ['side', 'Side'], ['back', 'Back']], 'front', (v) => v === 'front' ? nav.resetPosition() : look(env.views[v])));
+    body.append(this.seg('Show', [['all', 'Whole body'], ['respiratory', 'Lungs and airways'], ['mechanics', 'Breathing muscles']], env.params.view || 'all', (v) => env.set('view', v)));
+    if (!mech) { body.append(h('p', { class: 'small muted' }, 'Illustrative model. The lungs gently move with each breath; Checkpoint 2 shows the breathing movements exaggerated.')); return; }
+    body.append(this.seg('Breathing', [['quiet', 'At rest'], ['exercise', 'Exercise']], env.params.breath, (v) => env.set('breath', v)));
+    const sl = this.slider('Breath (0 % = fully out, 100 % = fully in)', 0, 1, 0.01, env.params.hold ?? 0, v => `${Math.round(v * 100)} %`, (v) => env.set('hold', v));
+    sl.hidden = env.params.hold == null;
+    body.append(this.check('Control the breath myself', env.params.hold != null, (on) => { env.set('hold', on ? 0 : null); sl.hidden = !on; if (on) { const r = sl.querySelector('input'); r.value = 0; r.dispatchEvent(new Event('input')); } }), sl);
+    const st = this.status(); body.append(st,
+      h('p', { class: 'small muted' }, 'KS3 content (not examined at AQA GCSE). Air moves because the volume of the thorax changes, which changes the pressure: from higher to lower pressure. Quiet breathing out is passive. Movements exaggerated for clarity.'),
+      this.tool('Investigation: modelling ventilation', 'inv:ventilation'));
+    let lastHold = env.params.hold, tick = 0;
+    this.live = () => {
+      if (++tick % 6) return;
+      const hold = env.params.hold;
+      if (hold != null) {
+        const d = hold - (lastHold ?? hold); lastHold = hold;
+        st.textContent = Math.abs(d) < 0.002 ? `Held at ${Math.round(hold * 100)} %: the pressure inside equals the pressure outside, so no air moves.`
+          : d > 0 ? 'Thorax getting BIGGER → pressure inside falls below atmospheric → air flows IN.' : 'Thorax getting SMALLER → pressure inside rises above atmospheric → air flows OUT.';
+        return;
+      }
+      const s = env.ventState, v = env.vent; if (!s) return;
+      st.textContent = `${s.phase === 'in' ? 'Breathing IN – muscles contracting' : s.forced ? 'Breathing OUT – forced (muscles help)' : 'Breathing OUT – muscles relaxed'} · pressure in the lungs ${s.dP >= 0 ? '+' : '−'}${Math.abs(s.dP * 1000).toFixed(0)} Pa compared with outside · ${v.br} breaths/min, ${v.tv} dm³ per breath`;
+    };
+  }
+  airways(env, body) {
+    body.append(h('p', { class: 'small' }, 'Trachea → bronchi → bronchioles → alveoli. The followed route ends in an alveolar duct; other small branches end in clusters of alveoli.'),
+      h('p', { class: 'small muted' }, `Illustrative: ${env.stats ? env.stats.generations : 10} generations of branching shown (real lungs have about 23). Air particles are enlarged symbols; most of the air is nitrogen.`));
+  }
+  epithelium(env, body) {
+    const st = this.status();
+    body.append(this.check('Cilia beating', env.params.cilia, (v) => env.set('cilia', v)), this.check('Cigarette smoke (tar)', env.params.smoke, (v) => env.set('smoke', v)), st,
+      h('p', { class: 'small muted' }, 'Cilia and mucus are examined in AQA 4.3.1.6 (non-specific defence). Mucus traps dust and pathogens; cilia move it up to the throat to be swallowed.'));
+    let last = '';
+    this.live = () => { const k = `${env.params.cilia}${env.params.smoke}`; if (k === last) return; last = k;
+      st.textContent = !env.params.cilia ? 'Cilia stopped: the mucus and everything trapped in it stays in the airway.' : env.params.smoke ? 'Smoke: tar coats the lining, the cilia slow down and extra mucus builds up.' : 'Healthy: mucus moves towards the throat at a few millimetres per minute.'; };
+  }
+  alveoli(env, body, stopId) {
+    body.append(this.check('Cut the cluster open', env.params.cut, (v) => env.set('cut', v)),
+      this.check('Gas exchange happening', env.params.exchange, (v) => env.set('exchange', v)),
+      h('p', { class: 'small muted' }, 'Red blood cells turn from dark red to bright red as they pass the alveolus – most of the change happens in the first third of the capillary. Deoxygenated blood is dark red, never blue.'),
+      h('div', { class: 'btn-col' }, this.tool('Investigation: alveolar diffusion', 'inv:diffusion'), this.tool('Compare exchange surfaces', 'inv:exchange')));
+  }
+  barrier(env, body) {
+    const st = this.status();
+    body.append(this.seg('Gas', [['o2', 'Oxygen'], ['co2', 'Carbon dioxide'], ['both', 'Both']], env.params.gas, (v) => env.set('gas', v)),
+      this.check('Concentration gradient maintained (blood flowing, breathing)', env.params.exchange !== false, (v) => env.set('exchange', v)),
+      h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => env.resetCounts() }, '↺ Reset the counters')), st,
+      h('p', { class: 'small muted' }, 'Each molecule moves at random. The counters show how many cross each way: the NET movement is down the concentration gradient. Diffusion is passive.'),
+      this.tool('Investigation: alveolar diffusion', 'inv:diffusion'));
+    let tick = 0;
+    this.live = () => { if (++tick % 15) return; const c = env.counts();
+      st.textContent = `Crossed – oxygen: ${c.o2In} into the blood, ${c.o2Out} back (net ${c.o2In - c.o2Out}) · carbon dioxide: ${c.co2Out} out of the blood, ${c.co2In} back (net ${c.co2Out - c.co2In}) · haemoglobin sites filled ${Math.round(100 * c.bound / c.sites)} %`; };
+  }
+  circulation(env, body) {
+    body.append(this.seg('Follow', [['o2', 'Oxygen (and glucose)'], ['co2', 'Carbon dioxide'], ['both', 'Both']], env.params.show, (v) => env.set('show', v)),
+      h('p', { class: 'small' }, 'Lungs → pulmonary vein → left atrium → left ventricle → aorta → arteries → muscle capillaries → veins → vena cava → right atrium → right ventricle → pulmonary artery → lungs.'),
+      h('p', { class: 'small muted' }, `Illustrative route, not to scale. Red blood cells are bright red after the lungs (≈ ${Math.round(hbSaturation(bloodGas(0).arterial.o2) * 100)} % loaded) and darker red after the muscle (≈ ${Math.round(hbSaturation(bloodGas(0).venous.o2) * 100)} %).`));
+  }
+  muscle(env, body) {
+    const st = this.status();
+    body.append(this.seg('Show', [['o2', 'Oxygen'], ['glucose', 'Glucose'], ['co2', 'Carbon dioxide'], ['all', 'All']], env.params.gas, (v) => env.set('gas', v)),
+      this.seg('Muscle', [['rest', 'At rest'], ['exercise', 'Exercising']], env.params.demand, (v) => env.set('demand', v)), st,
+      h('p', { class: 'small muted' }, 'Respiring muscle keeps oxygen and glucose low inside the fibre and carbon dioxide high, so they diffuse down their gradients. Exercise steepens the gradients.'));
+    let tick = 0;
+    this.live = () => { if (++tick % 15) return; const c = env.counts(), w = env.params.demand === 'exercise' ? INTENSITIES.moderate.w : 0, g = bloodGas(w);
+      st.textContent = `Into the fibre: oxygen ${c.o2In}, glucose ${c.glIn} · out: carbon dioxide ${c.co2Out} · blood leaving ≈ ${Math.round(hbSaturation(g.venous.o2) * 100)} % loaded with oxygen`; };
+  }
+  mito(env, body) {
+    body.append(this.check('Show ATP (Beyond GCSE)', env.params.atp, (v) => env.set('atp', v)),
+      h('p', { class: 'small' }, 'Aerobic respiration: glucose + oxygen → carbon dioxide + water. The first stage happens in the cytoplasm; the rest in the mitochondrion.'),
+      h('p', { class: 'small muted' }, 'Molecules are symbols on schematic routes. Pyruvate and ATP are Beyond GCSE.'));
   }
   molecules(env, body) {
-    body.append(h('p', { class: 'small' }, 'Higher Tier: excess amino acids cannot be stored. In the liver they are deaminated, forming ammonia, which is toxic. Ammonia is immediately converted into urea, which is safe to transport in the blood.'),
-      h('p', { class: 'small muted' }, 'Molecules hugely enlarged and simplified; the reactions are not shown atom by atom.'));
+    body.append(h('p', { class: 'small' }, 'C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O. Count the atoms of each colour: they are rearranged, not created or destroyed.'),
+      h('p', { class: 'small muted' }, 'The symbol equation is supporting context: GCSE requires the word equation. Carbon is dark grey, oxygen red and hydrogen white.'));
   }
-  kidney(env, body) {
-    body.append(this.check('Show labels (names are supporting context)', env.params.labels, (v) => env.set('labels', v)),
-      h('p', { class: 'small muted' }, 'GCSE needs what the kidney DOES. The names of its regions are supporting context.'));
+  anaerobic(env, body) {
+    body.append(this.seg('Rate', [['high', 'Fast'], ['low', 'Slow']], env.params.rate, (v) => env.set('rate', v)),
+      h('p', { class: 'small' }, 'Muscle: glucose → lactic acid. Yeast: glucose → ethanol + carbon dioxide. Both happen in the cytoplasm, and both transfer much less energy per glucose than aerobic respiration.'),
+      this.tool('Investigation: yeast fermentation', 'inv:yeast'));
   }
-  nephron(env, body) {
-    body.append(this.seg('Show', [['both', 'Both'], ['blood', 'Blood only'], ['filtrate', 'Filtrate only']], env.params.path, (v) => env.set('path', v)),
-      this.check('Labels', env.params.labels, (v) => env.set('labels', v)),
-      h('p', { class: 'small muted' }, 'Representative model: proportions simplified and NOT to scale. Blood and filtrate are always in separate tubes.'));
-  }
-  glomerulus(env, body, stopId) {
+  lab(env, body) {
     const st = this.status();
-    body.append(this.slider('Blood pressure in the glomerulus', 0.75, 1.25, 0.05, env.params.bpPressure, v => `${Math.round(55 * v)} mmHg`, (v) => env.set('bpPressure', v)), st,
-      h('p', { class: 'small muted' }, 'Filtration is driven by blood pressure and separates by SIZE. Small molecules pass whether useful or waste; cells and large proteins stay in the blood.'));
+    body.append(this.seg('Activity', Object.values(INTENSITIES).map(x => [x.id, x.name]), env.params.intensity, (v) => env.set('intensity', v)), st,
+      h('p', { class: 'small muted' }, 'SIMULATED data for a fictional participant. Readings shown after a few minutes at each activity; “Recovery” is 3 minutes after vigorous exercise.'),
+      h('div', { class: 'btn-col' }, this.tool('Investigation: the effect of exercise', 'inv:exercise'), this.tool('Investigation: oxygen debt', 'inv:debt'), this.tool('Investigation: lung volumes', 'inv:volumes')));
     let last = null;
-    this.live = () => { const p = Math.round(55 * env.params.bpPressure); if (p === last) return; last = p; const v = filtrateVolume(p); st.textContent = `Model: ${p} mmHg → ${v} cm³ of filtrate per minute (both kidneys)${v === 0 ? ' – the pressures balance, so no filtration.' : '.'}`; };
-  }
-  pct(env, body) {
-    const st = this.status();
-    body.append(this.slider('Energy from respiration (for active transport)', 0, 1, 0.05, env.params.energy, v => `${Math.round(v * 100)} %`, (v) => env.set('energy', v)), st,
-      h('p', { class: 'small muted' }, 'Glucose and ions are reabsorbed by active transport (needs energy from the mitochondria). Water follows by osmosis. Most urea stays in the filtrate.'),
-      this.tool('Investigation: selective reabsorption', 'inv:reabs'));
-    let last = null;
-    this.live = () => { const e = env.params.energy; if (e === last) return; last = e; const k = kidneyMinute({ capacity: e }); st.textContent = `Model: glucose in urine ${k.glucose.urine.toFixed(0)} mg/min · water reabsorbed ${k.waterReabsorbedPct.toFixed(1)} %${e < 0.3 ? ' – active transport cannot keep up, so glucose is lost in urine.' : ''}`; };
-  }
-  loop(env, body) {
-    body.append(this.check('Show the salt gradient in the medulla (Beyond GCSE)', env.params.gradient, (v) => env.set('gradient', v)),
-      h('p', { class: 'small muted' }, 'GCSE: more water and ions are reabsorbed as the filtrate flows along the tubules. HOW the loop of Henle does this is enrichment (Beyond GCSE). The colour overlay only displays the known result; the countercurrent mechanism that builds it is not simulated in this model.'));
-  }
-  duct(env, body) {
-    const st = this.status();
-    body.append(this.slider('ADH in the blood (HT)', 0, 1, 0.01, env.params.adh, v => `${Math.round(v * 100)} %`, (v) => env.set('adh', v)),
-      h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => { env.set('adh', NORMAL.adh); this.envId = null; this.mount(env, this.stopId); } }, 'Reset to normal')),
-      st, h('p', { class: 'small muted' }, 'Higher Tier: more ADH → more water channels in the duct wall → the duct is more permeable to water → more water reabsorbed → a smaller volume of more concentrated urine.'),
-      this.tool('Investigation: ADH and water reabsorption', 'inv:adh'));
-    let last = null;
-    this.live = () => { const a = env.params.adh; if (a === last) return; last = a; const k = kidneyMinute({ adh: a }); st.textContent = `Permeability ${Math.round(permeability(a) * 100)} % · water reabsorbed ${k.waterReabsorbedPct.toFixed(1)} % of filtrate · urine ${k.urineVolume.toFixed(2)} cm³/min (≈ ${(k.urineVolume * 1.44).toFixed(1)} dm³ per day) · urine concentration ${Math.round(k.urineOsm)} units`; };
-  }
-  clinic(env, body, stopId) {
-    if (stopId === 'c_transplant' || stopId === 'c_room') body.append(this.tool('Evaluate the treatments', 'treatment'));
-    if (stopId !== 'c_transplant') body.append(this.tool('Investigation: the dialysis membrane', 'inv:dialysis'));
-    body.append(h('p', { class: 'small muted' }, 'Simplified, non-clinical models. Patients in the case studies are fictional.'));
-  }
-  dialyser(env, body) {
-    const st = this.status();
-    body.append(this.seg('Dialysis fluid', Object.keys(DIALYSIS_FLUIDS).map(k => [k, { good: 'Appropriate fluid', noGlucose: 'No glucose', badIons: 'Too little sodium', urea: 'Urea added' }[k]]), env.params.fluid, (v) => env.set('fluid', v)),
-      this.check('Fresh fluid flows continuously', env.params.refresh, (v) => env.set('refresh', v)),
-      h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => env.reset() }, '↺ Restart the particles')), st,
-      h('p', { class: 'small muted' }, 'The partially permeable membrane lets water, urea, glucose and ions through, but not blood cells or proteins. Particles diffuse randomly; the NET movement is down the concentration gradient.'));
-    let tick = 0;
-    this.live = () => {
-      if (++tick % 20) return;
-      const c = env.counts(), F = DIALYSIS_FLUIDS[env.params.fluid];
-      st.textContent = `Particles – blood | fluid: urea ${c.blood.urea} | ${c.fluid.urea} · glucose ${c.blood.glucose} | ${c.fluid.glucose} · ions ${c.blood.ions} | ${c.fluid.ions}. ${F.note}`;
-    };
+    this.live = () => { const r = env.reading; if (!r || r === last) return; last = r;
+      st.textContent = `Heart rate ${Math.round(r.hr)} beats/min · breathing rate ${Math.round(r.br)} /min · breath volume ${r.tv.toFixed(1)} dm³ · lactic acid ${r.lactate.toFixed(1)} mmol/dm³`; };
   }
 }

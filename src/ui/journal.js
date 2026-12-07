@@ -9,7 +9,7 @@ import { computeProgress, checkpointStatus, BADGES, examSectionDone, invDone, ch
 import { pathwayOf, vocabClass, vocabBio, CLS, hotspotOptional, HOTSPOT_CLASS } from '../content/curriculum.js';
 import { printReport, downloadReport, openCertificate, aoBreakdown } from './report.js';
 import { openInvestigation, INVS } from './investigations.js';
-import { DL_QS } from './datalab.js';
+import { AIR } from '../sim/respiration.js';
 import { SPECIMENS } from './scale.js';
 
 const VL = Object.fromEntries(Object.entries(VOCAB).map(([k, v]) => [k.toLowerCase(), v]));
@@ -20,37 +20,38 @@ export function highlightVocab(text) {
 }
 
 export const OBS_PROMPTS = {
-  cp_body: 'Which organs remove water from the body? Which one is controlled? Where is urea made, and from what?',
-  cp_kidney: 'Describe what you saw inside the kidney. How are blood and filtrate kept separate in a nephron?',
-  cp_filter: 'Which particles were filtered and which stayed in the blood? What decided this?',
-  cp_reabs: 'What was reabsorbed in the tubule, and how? What happened to the amount and the concentration of urea?',
-  cp_loop: 'What happened to the water and ions as the filtrate travelled further along the tubules?',
-  cp_adh: 'What happened to the collecting duct, the water and the urine when you changed the ADH level? (Foundation: how do the kidneys respond to too much or too little water?)',
-  cp_urine: 'What does urine contain, and what does it NOT contain in a healthy person? Why is this excretion and not egestion?',
-  cp_treat: 'How does a dialysis machine remove urea but keep glucose? Would you choose dialysis or a transplant, and why?'
+  cp_breath: 'Which structures does air pass through on its way to the lungs? What is the difference between breathing, gas exchange and respiration?',
+  cp_mech: 'What did the diaphragm, ribs, volume and pressure do when you breathed in and out? What changed during exercise?',
+  cp_air: 'How do the airways branch? How do cilia and mucus keep the lungs clean, and what does smoke do to them?',
+  cp_alv: 'Which features of the alveoli make gas exchange efficient? Link each feature to its effect.',
+  cp_cross: 'Which way did oxygen and carbon dioxide move across the barrier, and why? What did haemoglobin do?',
+  cp_deliver: 'Describe the route oxygen takes from the lungs to a muscle cell. What happens in the muscle capillaries?',
+  cp_mito: 'Where does aerobic respiration happen? Compare aerobic and anaerobic respiration in muscle and in yeast.',
+  cp_lab: 'What happened to heart rate, breathing rate and lactic acid during exercise and recovery? Why?'
 };
 const STARTERS = ['I observed that…', 'This happens because…', 'This means that…', 'Compared with…', 'The evidence suggests…'];
 export const PREDICTIONS = [
-  { id: 'p1', q: 'Predict which substances in the blood will be filtered out in the kidney, and which will stay in the blood.' },
-  { id: 'p2', q: 'Predict what happens to the CONCENTRATION of urea as filtrate travels along the tubule. Will the AMOUNT of urea go up too?' },
-  { id: 'p3', q: 'Predict how the volume and concentration of your urine change on a hot day when you drink little water. Explain why.' },
-  { id: 'p4', q: 'Predict what must be in dialysis fluid so that urea is removed from the blood but glucose is not.' }
+  { id: 'p1', q: 'Predict how the amounts of oxygen and carbon dioxide in exhaled air will differ from inhaled air. Will exhaled air contain any oxygen?' },
+  { id: 'p2', q: 'Predict which way oxygen and carbon dioxide will diffuse across the wall of an alveolus. What keeps this happening?' },
+  { id: 'p3', q: 'Predict what will happen to heart rate, breathing rate and breath volume when exercise gets harder. Explain why.' },
+  { id: 'p4', q: 'Predict what happens in muscle cells if they cannot get enough oxygen during vigorous exercise.' }
 ];
-export const SUMMARY_PROMPT = 'Summarise what you have learned about how the kidneys keep the body’s water and nitrogen balance: where urea comes from (HT), how water is lost, filtration and selective reabsorption, how the kidneys control water balance (HT: ADH and negative feedback), what is in urine, and how kidney failure is treated.';
+export const SUMMARY_PROMPT = 'Summarise what you have learned about how oxygen gets from the air to your cells and how cells transfer energy: the structure of the breathing system, how breathing works (KS3), how the alveoli are adapted for gas exchange, how oxygen and carbon dioxide are transported, aerobic and anaerobic respiration (including in yeast), and how the body responds to exercise (HT: oxygen debt and the liver).';
 
 // ---------- labelled diagrams: labels unlock as the matching hotspots are discovered ----------
 const DIAG = {
-  system: { title: 'The urinary system and liver', note: 'Schematic, not to scale. Front view.',
-    svg: '<ellipse cx="180" cy="125" rx="95" ry="112" fill="#ffffff08" stroke="#55687a"/><path d="M120 70 q60 -25 120 0 q-10 40 -60 40 q-50 0 -60 -40z" fill="#8a4a2a" stroke="#c07a4a"/>'
-      + '<path d="M140 120 c-12 -2 -18 12 -14 26 c4 14 18 16 20 6 c-4 -6 -4 -16 0 -22 c2 -6 0 -10 -6 -10z" fill="#9c3b36" stroke="#d9654e"/><path d="M220 120 c12 -2 18 12 14 26 c-4 14 -18 16 -20 6 c4 -6 4 -16 0 -22 c-2 -6 0 -10 6 -10z" fill="#9c3b36" stroke="#d9654e"/>'
-      + '<path d="M146 146 q10 40 26 64M214 146 q-10 40 -26 64" stroke="#e8cc88" stroke-width="3" fill="none"/><ellipse cx="180" cy="214" rx="22" ry="14" fill="#e8cc8866" stroke="#e8cc88"/><path d="M180 228 v14" stroke="#e8cc88" stroke-width="3"/>'
-      + '<path d="M180 40 v170" stroke="#c0392b" stroke-width="4"/><path d="M180 132 h-36M180 132 h36" stroke="#c0392b" stroke-width="2.5"/>',
-    labels: [['h_liver', 'Liver (makes urea – HT)', 160, 80, 20, 40], ['h_kidneys', 'Kidney', 225, 140, 300, 120], ['h_renal_artery', 'Renal artery', 165, 132, 20, 132], ['h_tract', 'Ureter', 152, 175, 20, 185], ['h_u_bladder', 'Bladder → urethra', 200, 214, 290, 228]] },
-  nephron: { title: 'A nephron and its blood supply', note: 'Schematic, not to scale: the real loop is far longer relative to its width. Amber = filtrate; red = blood.',
-    svg: '<circle cx="70" cy="60" r="20" fill="none" stroke="#e8cc88" stroke-width="3"/><circle cx="70" cy="60" r="10" fill="#c0392b"/><path d="M25 40 L62 55M62 66 L30 95" stroke="#c0392b" stroke-width="3"/>'
-      + '<path d="M90 60 c20 -20 40 20 60 0 s30 20 20 40 L170 200 q10 20 20 0 L190 90 c0 -20 30 -40 50 -20 s30 10 40 -5" fill="none" stroke="#e8cc88" stroke-width="5"/>'
-      + '<path d="M290 20 V235" stroke="#e8cc88" stroke-width="7"/><path d="M30 95 c40 20 80 10 120 30 s30 70 50 90 s30 -60 60 -80" fill="none" stroke="#b03050" stroke-width="2" stroke-dasharray="4 3"/>',
-    labels: [['h_g_pressure', 'Glomerulus (filtration)', 70, 60, 10, 20], ['h_n_route', 'Capsule', 80, 45, 110, 15], ['h_p_glucose', 'First part of tubule: reabsorption', 140, 55, 150, 115], ['h_l_loop', 'Loop of Henle', 180, 210, 115, 238], ['h_n_dct', 'Further tubule', 240, 70, 225, 35], ['h_d_water', 'Collecting duct (ADH acts – HT)', 290, 150, 300, 150], ['h_n_blood', 'Capillaries (blood)', 120, 122, 20, 150]] }
+  system: { title: 'The breathing system', note: 'Schematic, not to scale. Front view; the body’s right is on your left.',
+    svg: '<path d="M180 18 c-14 0 -22 10 -22 24 c0 12 8 22 22 22 c14 0 22 -10 22 -22 c0 -14 -8 -24 -22 -24z" fill="#ffffff08" stroke="#55687a"/>'
+      + '<path d="M180 62 V118 M180 118 l-26 18 M180 118 l26 18" stroke="#d7e2ec" stroke-width="5" fill="none" stroke-linecap="round"/>'
+      + '<path d="M150 112 c-30 4 -52 40 -52 82 c0 20 10 28 28 26 l34 -6 c6 -40 4 -70 -10 -102z" fill="#d88a8e55" stroke="#d88a8e"/><path d="M210 112 c30 4 52 40 52 82 c0 20 -10 28 -28 26 l-34 -6 c-6 -40 -4 -70 10 -102z" fill="#d88a8e55" stroke="#d88a8e"/>'
+      + '<path d="M180 160 c-14 0 -22 14 -16 30 l16 20 l16 -20 c6 -16 -2 -30 -16 -30z" fill="#b03a48" stroke="#e0606e"/>'
+      + '<path d="M86 228 q94 -36 188 0" stroke="#c98b5a" stroke-width="4" fill="none"/><path d="M98 120 q-8 50 -4 100 M262 120 q8 50 4 100" stroke="#e8dcc8" stroke-width="2" stroke-dasharray="6 6" fill="none"/>',
+    labels: [['h_nose', 'Nose and mouth', 180, 44, 280, 30], ['h_trachea_bronchi', 'Trachea', 180, 90, 40, 80], ['h_a_bronchi', 'Bronchus', 160, 132, 30, 125], ['h_lobes', 'Lung', 240, 170, 300, 150], ['h_heart', 'Heart', 182, 185, 300, 205], ['h_m_inhale', 'Diaphragm', 230, 222, 290, 240], ['h_breathing', 'Ribs and intercostal muscles', 98, 170, 20, 200]] },
+  alveolus: { title: 'An alveolus and its capillary', note: 'Schematic, not to scale: the real barrier is less than 1 µm thick. Red arrows = oxygen; grey arrows = carbon dioxide.',
+    svg: '<path d="M60 40 h40 v40 c-30 10 -50 40 -46 80 c4 50 50 80 110 76 c60 -4 100 -40 100 -90 c0 -50 -40 -80 -90 -76 c-20 -30 -24 -30 -24 -30 v-0" fill="#cfe6ff22" stroke="#9ec3ff" stroke-width="2"/>'
+      + '<path d="M40 210 c60 40 200 40 290 -20" stroke="#c0392b" stroke-width="16" fill="none" opacity=".75"/><ellipse cx="120" cy="226" rx="9" ry="5" fill="#e74c3c"/><ellipse cx="220" cy="222" rx="9" ry="5" fill="#e74c3c"/>'
+      + '<path d="M160 160 v40 m-5 -8 l5 8 l5 -8" stroke="#ff6b6b" stroke-width="2.5" fill="none"/><path d="M200 205 v-40 m-5 8 l5 -8 l5 8" stroke="#b8c2cc" stroke-width="2.5" fill="none"/>',
+    labels: [['h_al_cluster', 'Alveolus (air space)', 170, 110, 250, 40], ['h_a_terminal', 'Bronchiole', 80, 50, 120, 22], ['h_al_thin', 'Thin wall: one cell thick', 112, 190, 20, 120], ['h_al_moist', 'Moist lining', 260, 130, 290, 110], ['h_al_cap', 'Capillary', 300, 200, 300, 236], ['h_al_rbc', 'Red blood cell', 120, 226, 40, 240], ['h_br_diffuse', 'Diffusion: O₂ in, CO₂ out', 180, 180, 240, 170]] }
 };
 export function cellDiagram(key, found) {
   const D = DIAG[key];
@@ -79,8 +80,7 @@ export function allCalcs() {
     ...Object.entries(CHALLENGES).flatMap(([cp, qs]) => qs.filter(q => q.type === 'calc').map(q => ({ q, src: `Checkpoint: ${CHECKPOINTS.find(c => c.id === cp)?.title || cp}` }))),
     ...FIELD_TASKS.filter(t => t.q.type === 'calc').map(t => ({ q: t.q, src: `Field task: ${t.title}` })),
     ...EXAM.flatMap(s => s.questions.filter(q => q.type === 'calc').map(q => ({ q, src: `Exam practice: ${s.title}` }))),
-    ...Object.entries(INVS).flatMap(([k, I]) => I.qs.filter(q => q.type === 'calc').map(q => ({ q, src: INV_NAMES[k] }))),
-    ...DL_QS().filter(q => q.type === 'calc').map(q => ({ q, src: INV_NAMES.datalab }))
+    ...Object.entries(INVS).flatMap(([k, I]) => I.qs.filter(q => q.type === 'calc').map(q => ({ q, src: INV_NAMES[k] })))
   ];
 }
 
@@ -128,10 +128,15 @@ export function openJournal(app, startTab = 'observations') {
       const d = store.data;
       return h('div', {},
         h('p', { class: 'small muted' }, 'Labels unlock as you discover each structure. Schematic diagrams (shapes simplified, not to scale).'),
-        h('div', { class: 'grid2' }, ['system', 'nephron'].map(k => h('div', { class: 'card' }, h('h3', {}, DIAG[k].title), h('div', { html: cellDiagram(k, d.hotspots) }), h('p', { class: 'small muted' }, DIAG[k].note)))),
-        h('div', { class: 'card', style: { marginTop: '12px' } }, h('h3', {}, 'Compare: blood plasma, filtrate and urine (healthy person)'),
-          h('table', { class: 'data small' }, h('thead', {}, h('tr', {}, h('th', {}, 'Substance'), h('th', {}, 'Blood plasma'), h('th', {}, 'Filtrate'), h('th', {}, 'Urine'))),
-            h('tbody', {}, [['Water', '✓', '✓', '✓ (excess only)'], ['Glucose', '✓', '✓ (filtered)', '✗ all reabsorbed'], ['Ions', '✓', '✓', '✓ (excess)'], ['Urea', '✓', '✓', '✓ (concentrated)'], ['Plasma proteins', '✓', '✗ too large', '✗'], ['Red blood cells', '✓ (in blood)', '✗ too large', '✗']]
+        h('div', { class: 'grid2' }, ['system', 'alveolus'].map(k => h('div', { class: 'card' }, h('h3', {}, DIAG[k].title), h('div', { html: cellDiagram(k, d.hotspots) }), h('p', { class: 'small muted' }, DIAG[k].note)))),
+        h('div', { class: 'card', style: { marginTop: '12px' } }, h('h3', {}, 'Compare: inhaled and exhaled air (typical values, % by volume)'),
+          h('table', { class: 'data small' }, h('thead', {}, h('tr', {}, h('th', {}, 'Gas'), h('th', {}, 'Inhaled air'), h('th', {}, 'Exhaled air'))),
+            h('tbody', {}, [['Oxygen', AIR.inhaled.o2, AIR.exhaled.o2], ['Carbon dioxide', AIR.inhaled.co2, AIR.exhaled.co2], ['Nitrogen (not used)', '≈ 78', '≈ 78'], ['Water vapour', 'varies', 'more (saturated)']]
+              .map(r => h('tr', {}, r.map((c, i) => i ? h('td', {}, String(c)) : h('th', { scope: 'row' }, c)))))),
+          h('p', { class: 'small muted' }, 'Exhaled air still contains about 16 % oxygen – only about a quarter of the oxygen breathed in is absorbed at rest.')),
+        h('div', { class: 'card', style: { marginTop: '12px' } }, h('h3', {}, 'Compare: aerobic and anaerobic respiration'),
+          h('table', { class: 'data small' }, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Aerobic'), h('th', {}, 'Anaerobic (muscle)'), h('th', {}, 'Anaerobic (yeast, plants)'))),
+            h('tbody', {}, [['Oxygen needed?', 'Yes', 'No', 'No'], ['Products', 'Carbon dioxide + water', 'Lactic acid', 'Ethanol + carbon dioxide'], ['Energy transferred per glucose', 'Much more', 'Much less (incomplete oxidation)', 'Much less'], ['Where (in cells)', 'Mostly mitochondria', 'Cytoplasm', 'Cytoplasm']]
               .map(r => h('tr', {}, r.map((c, i) => i ? h('td', {}, c) : h('th', { scope: 'row' }, c))))))));
     },
     comparisons() {
@@ -191,13 +196,16 @@ export function openJournal(app, startTab = 'observations') {
     },
     investigations() {
       const ex = expeditionScope(store.data).ex;
-      return h('div', {}, h('p', { class: 'small muted' }, 'All results are virtual and simulated by the expedition’s kidney model. None of these is an AQA required practical.'),
+      return h('div', {}, h('p', { class: 'small muted' }, 'All results are virtual and simulated by the expedition’s respiration model. None of these is an AQA required practical.'),
         ...Object.keys(INV_NAMES).map(x => { const inv = store.inv(x);
-          const data = x === 'filter' && inv.rows ? `Pressures recorded: ${Object.keys(inv.rows).join(', ')} mmHg.`
-            : x === 'reabs' && inv.rows ? `Energy levels recorded: ${Object.keys(inv.rows).join(', ')} %.`
-            : x === 'adh' && inv.measured ? `ADH levels measured: ${inv.measured.join(', ')} %; anomalies marked: ${Object.values(inv.anom || {}).flat().length}.`
-            : x === 'dialysis' && inv.runs ? Object.values(inv.runs).map(v => `${v.fluid}${v.refresh ? '' : ' (no fresh fluid)'}: URR ${v.urr} %`).join(' · ')
-            : x === 'homeostasis' && inv.runs ? `Scenario runs: ${Object.keys(inv.runs).join(', ')}` : '';
+          const keys = Object.keys(inv.rows || {});
+          const data = x === 'ventilation' && keys.length ? `Volumes recorded: ${keys.join(', ')} cm³.`
+            : x === 'diffusion' && keys.length ? `${keys.length} results; lung situations tested: ${(inv.cases || []).join(', ') || 'none'}.`
+            : x === 'exercise' && inv.measured ? `Intensities measured: ${inv.measured.join(', ')}; anomalies marked: ${Object.values(inv.anom || {}).filter(Boolean).length}.`
+            : x === 'yeast' && keys.length ? `Temperatures recorded: ${keys.join(', ')} °C.`
+            : x === 'debt' && inv.runs ? `Sessions run: ${inv.runs.join(', ')}.`
+            : x === 'volumes' && inv.steps ? `Trace steps recorded: ${inv.steps.length} of 3.`
+            : x === 'exchange' && keys.length ? `Cube sizes compared: ${keys.join(', ')} cm.` : '';
           return h('div', { class: 'card', style: { marginBottom: '10px' } },
             h('h3', {}, INV_NAMES[x], invDone(store.data, x) ? ' ✓' : ''), ex.investigations.includes(x) ? null : h('p', { class: 'small muted' }, 'Optional in this expedition.'),
             inv.prediction != null || INVESTIGATIONS.includes(x) ? h('p', { class: 'small' }, h('strong', {}, 'Prediction: '), inv.prediction || h('span', { class: 'muted' }, 'not written yet')) : null,
@@ -210,9 +218,9 @@ export function openJournal(app, startTab = 'observations') {
       const done = items.filter(x => store.data.answers[x.q.id]?.done).length;
       return h('div', {}, h('p', { class: 'muted' }, `${done} of ${items.length} calculations completed. Answers in any equivalent form are accepted (e.g. 0.005, 5 × 10^-3, 5e-3), with sensible rounding. Show your working: after two attempts a worked solution appears.`),
         h('div', { class: 'card formula' }, h('h3', {}, 'Key formulae'), h('ul', { class: 'small' },
-          h('li', {}, '% reabsorbed = amount reabsorbed ÷ amount filtered × 100'), h('li', {}, '% change = (final − initial) ÷ initial × 100 (negative for a decrease)'),
-          h('li', {}, 'urea reduction ratio (%) = (urea before − urea after) ÷ urea before × 100'), h('li', {}, 'mean = total ÷ number of values (leave out anomalies)'),
-          h('li', {}, 'concentration = amount of substance ÷ volume of liquid'), h('li', {}, 'net filtration pressure = blood pressure − pressures opposing filtration (supporting skill)'))),
+          h('li', {}, 'volume of air breathed per minute = breathing rate × volume of each breath (tidal volume)'), h('li', {}, '% change = (final − initial) ÷ initial × 100 (negative for a decrease)'),
+          h('li', {}, 'rate = amount ÷ time (e.g. cm³ of CO₂ per minute)'), h('li', {}, 'mean = total ÷ number of values (leave out anomalies)'),
+          h('li', {}, 'surface area to volume ratio = surface area ÷ volume'), h('li', {}, 'oxygen debt = total extra oxygen taken in during recovery'))),
         ...items.map(({ q, src }) => h('div', {}, h('p', { class: 'small muted', style: { margin: '10px 0 0' } }, src), renderQuestion(q, store, {}))));
     },
     exam() {
@@ -255,16 +263,18 @@ export function openJournal(app, startTab = 'observations') {
               h('tbody', {}, ['AO1', 'AO2', 'AO3'].map(k => { const r = ao[k]; return h('tr', {}, h('td', {}, k), h('td', {}, `${r.auto} / ${r.autoMax}`), h('td', {}, `${r.self} / ${r.selfMax}`), h('td', {}, `${r.auto + r.self} / ${r.autoMax + r.selfMax}`)); }))),
             h('p', { class: 'small muted' }, 'Answered questions only. Automatic = marked by the app; self-assessed = your own mark against the mark scheme (ask your teacher to check).'))),
         h('div', { class: 'card', style: { marginTop: '12px' } }, h('h3', {}, 'Final expedition summary'), h('p', {}, SUMMARY_PROMPT),
-          textBox(store, 'observations', 'summary', 7, 'Start with where urea and excess water come from…'),
+          textBox(store, 'observations', 'summary', 7, 'Start with the route air takes into the lungs…'),
           h('details', { class: 'more' }, h('summary', {}, 'Check your summary against the key points'),
             h('ul', { class: 'small' },
-              h('li', {}, 'Water leaves the body via the lungs (breathing out) and the skin (sweat) without control, and via the kidneys in urine, which is controlled. Ions and urea are also lost in sweat.'),
-              h('li', {}, 'If body cells lose or gain too much water by osmosis they cannot function efficiently, so water and ion levels must be controlled.'),
-              h('li', {}, '(HT) Excess amino acids are deaminated in the liver to form ammonia, which is converted to urea for excretion.'),
-              h('li', {}, 'The kidneys produce urine by filtration of the blood (small molecules pass; cells and proteins stay) and selective reabsorption of useful substances – glucose, some ions and water.'),
-              h('li', {}, '(HT) Water level is controlled by ADH, released by the pituitary gland when the blood is too concentrated. ADH makes the kidney tubules more permeable to water, so more is reabsorbed. This is negative feedback.'),
-              h('li', {}, 'Urine contains excess water, ions and urea. In a healthy person there is no glucose or protein.'),
-              h('li', {}, 'Kidney failure is treated by dialysis (a partially permeable membrane; fluid with no urea and normal glucose and ion concentrations, so urea diffuses out) or by a transplant (rejection risk, immunosuppressants, donor shortage). Each has advantages and disadvantages.')))),
+              h('li', {}, 'Air passes through the nose or mouth, trachea, bronchi and bronchioles to the alveoli. The lungs are in the thorax, protected by the ribs and separated from the abdomen by the diaphragm.'),
+              h('li', {}, '(KS3) Breathing in: the diaphragm contracts and flattens and the intercostal muscles move the ribs up and out, so the volume of the thorax increases, the pressure inside falls and air is pushed in. Breathing out reverses this.'),
+              h('li', {}, 'Breathing (ventilation) moves air; gas exchange is diffusion of oxygen and carbon dioxide in the alveoli; respiration is a chemical reaction that transfers energy in every living cell.'),
+              h('li', {}, 'Alveoli are adapted for gas exchange: a very large surface area, thin walls (a short diffusion distance), a moist lining, a good blood supply and ventilation that keep the concentration gradients steep.'),
+              h('li', {}, 'Oxygen is carried by haemoglobin in red blood cells; the heart pumps blood in a double circulation. Carbon dioxide is carried back to the lungs mainly in the plasma.'),
+              h('li', {}, 'Aerobic respiration: glucose + oxygen → carbon dioxide + water (C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O). It is exothermic and transfers more energy than anaerobic respiration.'),
+              h('li', {}, 'Anaerobic respiration in muscle: glucose → lactic acid. In yeast and plant cells: glucose → ethanol + carbon dioxide (fermentation, used in bread and alcoholic drinks).'),
+              h('li', {}, 'During exercise heart rate, breathing rate and breath volume increase to supply more oxygenated blood to the muscles. Muscles that work hard for long can become fatigued.'),
+              h('li', {}, '(HT) Lactic acid builds up, creating an oxygen debt. Blood carries lactic acid to the liver, where it is converted back into glucose. The oxygen debt is the extra oxygen needed after exercise to react with the accumulated lactic acid.')))),
         h('div', { class: 'card', style: { marginTop: '12px' } }, h('h3', {}, 'Export your journal'),
           h('p', { class: 'small' }, 'Create a report of your observations, predictions, investigations, answers, AO marks and badges. Print it, save it as PDF, or download it.'),
           h('div', { class: 'row' },

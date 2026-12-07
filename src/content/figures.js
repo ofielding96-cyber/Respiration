@@ -75,14 +75,15 @@ export const LINE2 = [{ colour: '#338ced', dash: '' }, { colour: '#e76624', dash
 
 /**
  * Accessible line chart (one y axis only). series: [{ name, colour, dash, points: [[x, y], …] }]
- * band: optional [lo, hi, label] shaded normal range. Every 30th point carries a <title> tooltip; a data table is offered by the caller.
+ * band: optional [lo, hi, label] shaded y range, or { x0, x1, label } shaded x range. markers: draw every point. Every 30th point carries a <title> tooltip; a data table is offered by the caller.
  */
-export function lineChartSVG({ series, xMin = 0, xMax, yMin = 0, yMax, yStep, xStep = 30, xLabel = 'Time / minutes', yLabel = '', title = '', band = null, cursor = null, w = 520, hgt = 220 }) {
+export function lineChartSVG({ series, xMin = 0, xMax, yMin = 0, yMax, yStep, xStep = 30, xLabel = 'Time / minutes', yLabel = '', title = '', band = null, cursor = null, markers = false, w = 520, hgt = 220 }) {
   const L = 58, R = 12, T = title ? 26 : 10, B = 40, pw = w - L - R, ph = hgt - T - B;
   const X = (x) => L + (x - xMin) / (xMax - xMin) * pw, Y = (y) => T + ph - (Math.min(yMax, Math.max(yMin, y)) - yMin) / (yMax - yMin) * ph;
   let s = `<svg viewBox="0 0 ${w} ${hgt}" class="linechart" role="img" aria-label="${esc(title || yLabel)}: line graph of ${esc(yLabel)} against ${esc(xLabel)}${series.length > 1 ? ' for ' + series.map(x => esc(x.name)).join(' and ') : ''}.">`;
   if (title) s += `<text x="${L}" y="16" class="ch-title">${esc(title)}</text>`;
-  if (band) s += `<rect x="${L}" y="${Y(band[1])}" width="${pw}" height="${Y(band[0]) - Y(band[1])}" class="ch-band"/><text x="${L + pw - 4}" y="${Y(band[1]) + 12}" text-anchor="end" class="ch-band-lbl">${esc(band[2] || 'normal range')}</text>`;
+  if (band && !Array.isArray(band)) s += `<rect x="${X(band.x0)}" y="${T}" width="${X(band.x1) - X(band.x0)}" height="${ph}" class="ch-band"/><text x="${(X(band.x0) + X(band.x1)) / 2}" y="${T + ph - 6}" text-anchor="middle" class="ch-band-lbl">${esc(band.label || '')}</text>`;
+  else if (band) s += `<rect x="${L}" y="${Y(band[1])}" width="${pw}" height="${Y(band[0]) - Y(band[1])}" class="ch-band"/><text x="${L + pw - 4}" y="${Y(band[1]) + 12}" text-anchor="end" class="ch-band-lbl">${esc(band[2] || 'normal range')}</text>`;
   for (let y = yMin; y <= yMax + 1e-9; y += yStep) s += `<line x1="${L}" x2="${L + pw}" y1="${Y(y)}" y2="${Y(y)}" class="ch-grid"/><text x="${L - 6}" y="${Y(y) + 4}" text-anchor="end" class="ch-tick">${+y.toFixed(2)}</text>`;
   for (let x = xMin; x <= xMax + 1e-9; x += xStep) s += `<text x="${X(x)}" y="${T + ph + 16}" text-anchor="middle" class="ch-tick">${x}</text>`;
   s += `<line x1="${L}" x2="${L + pw}" y1="${T + ph}" y2="${T + ph}" class="ch-axis"/><line x1="${L}" x2="${L}" y1="${T}" y2="${T + ph}" class="ch-axis"/>`;
@@ -90,7 +91,8 @@ export function lineChartSVG({ series, xMin = 0, xMax, yMin = 0, yMax, yStep, xS
   series.forEach(se => {
     if (!se.points.length) return;
     s += `<polyline fill="none" stroke="${se.colour}" stroke-width="2" stroke-linejoin="round" ${se.dash ? `stroke-dasharray="${se.dash}"` : ''} points="${se.points.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' ')}"/>`;
-    se.points.forEach(([x, y], i) => { if (i % 30 === 29) s += `<circle cx="${X(x)}" cy="${Y(y)}" r="5" fill="transparent" class="ch-hit"><title>${esc(se.name)}: ${+y.toFixed(2)} at ${x} min</title></circle>`; });
+    if (markers) se.points.forEach(([x, y]) => { s += `<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="3.5" fill="${se.colour}"><title>${esc(se.name)}: ${+y.toFixed(2)} at ${x}</title></circle>`; });
+    else se.points.forEach(([x, y], i) => { if (i % 30 === 29) s += `<circle cx="${X(x)}" cy="${Y(y)}" r="5" fill="transparent" class="ch-hit"><title>${esc(se.name)}: ${+y.toFixed(2)} at ${x} min</title></circle>`; });
   });
   if (cursor != null) s += `<line x1="${X(cursor)}" x2="${X(cursor)}" y1="${T}" y2="${T + ph}" class="ch-cursor"/>`;
   if (series.length > 1) {

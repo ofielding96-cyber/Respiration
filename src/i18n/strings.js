@@ -2,12 +2,12 @@
 // Content (hotspots, questions) lives in src/content/ and can be translated file-by-file.
 export const STRINGS = {
   'en-GB': {
-    'app.title': 'Renal Expedition', 'app.spec': 'AQA GCSE Biology · 4.5.3.3 Water and nitrogen balance', 'hud.location': 'Location', 'hud.expedition': 'Expedition',
+    'app.title': 'Respiratory Expedition', 'app.spec': 'AQA GCSE Biology · 4.1.3.1 · 4.2.2 · 4.4.2 Gas exchange and respiration', 'hud.location': 'Location', 'hud.expedition': 'Expedition',
     'nav.guided': 'Guided trip', 'nav.free': 'Free explore', 'nav.prev': '◀ Previous', 'nav.skip': 'Skip ▶▶', 'nav.map': 'Map', 'nav.overview': 'Whole body',
     'panel.challenge': 'Start checkpoint challenge', 'panel.review': 'Review checkpoint challenge', 'panel.observe': 'Record an observation',
     'card.listen': '▶ Listen', 'card.stop': '■ Stop', 'card.what': 'What you are looking at', 'card.sf': 'Structure → function', 'card.vocab': 'Key vocabulary',
     'card.misc': 'Common misconception', 'card.check': 'Quick check', 'card.ext': 'Includes Beyond GCSE enrichment', 'card.gcse': 'GCSE content', 'card.ht': 'Higher Tier',
-    'scale.room': 'Room', 'scale.body': 'Body', 'scale.organ': 'Organ', 'scale.tissue': 'Tissue', 'scale.cell': 'Cell', 'scale.molecular': 'Molecular',
+    'scale.room': 'Room', 'scale.body': 'Body', 'scale.organ': 'Organ', 'scale.tissue': 'Tissue', 'scale.cell': 'Cell', 'scale.organelle': 'Organelle', 'scale.molecular': 'Molecular',
     'scale.compare': 'Compare sizes', 'scale.inspector': 'Specimen inspector', 'scale.pause': 'Pause biology', 'scale.resume': 'Resume biology'
   }
 };

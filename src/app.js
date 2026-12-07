@@ -13,7 +13,6 @@ import { HotspotLayer } from './ui/hotspots.js';
 import { renderQuestion } from './ui/quiz.js';
 import { openJournal } from './ui/journal.js';
 import { openInvestigation, openInvestigationMenu } from './ui/investigations.js';
-import { openWaterBalance, openOsmosisCells } from './ui/bodywater.js';
 import { openCertificate } from './ui/report.js';
 import { computeProgress, evaluateBadges, checkpointStatus, BADGES, challengeDone, certificateReady, INV_NAMES } from './core/progress.js';
 import { storageOK } from './core/state.js';
@@ -21,28 +20,28 @@ import { PATHWAYS, PATHWAY_IDS, pathwayOf, HOTSPOT_CLASS, CLS } from './content/
 import { t, setLang } from './i18n/strings.js';
 
 const ENV_INFO = {
-  body: ['The human body', 'Whole body · urinary system and liver'],
-  molecules: ['Inside a liver cell', 'Molecules · making urea (HT)'],
-  kidney: ['The kidney', 'Organ · cut open'],
-  nephron: ['A nephron', 'Tissue · one filtering unit'],
-  glomerulus: ['The glomerulus', 'Filtration'],
-  pct: ['The kidney tubule', 'Selective reabsorption'],
-  loop: ['The medulla', 'Loop of Henle and tubules'],
-  duct: ['The collecting duct', 'Water balance · ADH (HT)'],
-  clinic: ['Kidney treatment clinic', 'Human scale · dialysis and transplant'],
-  dialyser: ['Inside a dialyser', 'Dialysis membrane']
+  torso: ['The human body', 'Whole body · the breathing system'],
+  airways: ['The airways', 'Organ · trachea, bronchi and bronchioles'],
+  epithelium: ['The airway lining', 'Cells · cilia and mucus'],
+  alveoli: ['The alveoli', 'Tissue · the gas exchange surface'],
+  barrier: ['The air–blood barrier', 'Cell · diffusion of oxygen and carbon dioxide'],
+  circulation: ['The double circulation', 'Organ · heart and blood vessels'],
+  muscle: ['Working muscle', 'Tissue · capillaries and muscle fibres'],
+  mito: ['Inside a mitochondrion', 'Organelle · aerobic respiration'],
+  molecules: ['The respiration equation', 'Molecules · atoms rearranged'],
+  anaerobic: ['Anaerobic respiration', 'Cell · muscle and yeast'],
+  lab: ['The exercise lab', 'Human scale · exercise and recovery']
 };
-// per checkpoint: activities and specimen inspector presets offered in the panel
+// per checkpoint: investigations and specimen inspector presets offered in the panel
 const CP_TOOLS = {
-  cp_body: [['waterBalance', 'Water balance board'], ['osmosisCells', 'Body cells and osmosis']],
-  cp_filter: [['inv:filter', INV_NAMES.filter], ['datalab', INV_NAMES.datalab]],
-  cp_reabs: [['inv:reabs', INV_NAMES.reabs]],
-  cp_adh: [['inv:adh', INV_NAMES.adh], ['homeostasis', INV_NAMES.homeostasis]],
-  cp_urine: [['inv:data', INV_NAMES.data]],
-  cp_treat: [['inv:dialysis', INV_NAMES.dialysis], ['treatment', INV_NAMES.treatment]]
+  cp_mech: [['inv:ventilation', INV_NAMES.ventilation], ['inv:volumes', INV_NAMES.volumes]],
+  cp_alv: [['inv:diffusion', INV_NAMES.diffusion], ['inv:exchange', INV_NAMES.exchange]],
+  cp_cross: [['inv:diffusion', INV_NAMES.diffusion]],
+  cp_mito: [['inv:yeast', INV_NAMES.yeast]],
+  cp_lab: [['inv:exercise', INV_NAMES.exercise], ['inv:debt', INV_NAMES.debt], ['inv:volumes', INV_NAMES.volumes]]
 };
-const SPEC_STOPS = { cp_kidney: ['kidney', 'glomerulus', 'rbc'], cp_filter: ['rbc', 'albumin', 'glucose'], cp_reabs: ['cell', 'rbc', 'glucose'], cp_adh: ['cell', 'aquaporin', 'urea'] };
-const LEVEL_ORDER = ['room', 'body', 'organ', 'tissue', 'cell', 'molecular'];
+const SPEC_STOPS = { cp_breath: ['lung', 'alveolus', 'rbc'], cp_alv: ['alveolus', 'rbc', 'o2'], cp_cross: ['rbc', 'o2', 'co2'], cp_deliver: ['fibre', 'rbc', 'mito'], cp_mito: ['mito', 'yeast', 'glucose'] };
+const LEVEL_ORDER = ['room', 'body', 'organ', 'tissue', 'cell', 'organelle', 'molecular'];
 
 export class App {
   constructor({ renderer, scene, camera, world, settings, store, audio }) {
@@ -172,24 +171,22 @@ export class App {
     else this.nav.goToStop(i, 'fade');
   }
   travelToId(id) { const i = STOPS.findIndex(s => s.id === id); if (i >= 0) this.travelTo(i); }
-  goOverview() { this.travelToId('b_whole'); }
-  /** jump to the same place on the other pathway (blood ⇄ filtrate) */
+  goOverview() { this.travelToId('t_body'); }
+  /** jump to the same place on the other pathway (oxygen ⇄ carbon dioxide) */
   switchPathway() {
     const st = this.currentStopDef();
-    if (!st.twin) { toast('There is no parallel pathway at this location. Pathway switches are available inside the glomerulus, the tubule, the loop and the collecting duct.', 'info', 5000); return; }
+    if (!st.twin) { toast('There is no parallel pathway at this location. You can switch between following OXYGEN and CARBON DIOXIDE at the air–blood barrier, in the heart and in the working muscle. The gas tracker (top right) can follow either gas anywhere.', 'info', 6000); return; }
     const twin = STOPS.find(s => s.id === st.twin);
     this.store.data.path = twin.path; this.store.flag('pathSwitched');
-    toast(`Switched to the ${twin.path === 'blood' ? 'BLOOD' : 'FILTRATE'} pathway: ${twin.name}.`, 'info', 3500);
+    toast(`Now following ${twin.path === 'o2' ? 'OXYGEN' : 'CARBON DIOXIDE'}: ${twin.name}.`, 'info', 3500);
     this.travelToId(twin.id);
   }
   openInv(id) { this.nav.exitLock(); openInvestigation(this, id); }
   /** tools opened from field tasks, controls and panels */
   openTool(name) {
     this.nav.exitLock();
-    if (name === 'waterBalance') return openWaterBalance(this);
-    if (name === 'osmosisCells') return openOsmosisCells(this);
     if (name.startsWith('inv:')) return openInvestigation(this, name.slice(4));
-    return openInvestigation(this, name); // datalab, homeostasis, treatment
+    return openInvestigation(this, name);
   }
 
   /** the transition between environments (a fade with a zoom cue; plain fade with reduced motion) */
@@ -218,7 +215,7 @@ export class App {
     const cap = h('p', { class: 'cine-cap', 'aria-live': 'polite' });
     const skip = h('button', { class: 'btn primary', onclick: () => end() }, 'Skip ▶▶ (Esc)');
     const pause = h('button', { class: 'btn', 'aria-pressed': 'false', onclick: () => { paused = !paused; pause.setAttribute('aria-pressed', String(paused)); pause.textContent = paused ? '▶ Resume' : '⏸ Pause'; if (!paused) schedule(); else clearTimeout(timer); } }, '⏸ Pause');
-    el.append(h('div', { class: 'cine-bar' }, h('span', { class: 'cine-title' }, 'Renal Expedition'), pause, skip), cap);
+    el.append(h('div', { class: 'cine-bar' }, h('span', { class: 'cine-title' }, 'Respiratory Expedition'), pause, skip), cap);
     document.getElementById('app').append(el);
     let i = -1, timer = null, paused = false;
     const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); end(); } };
@@ -236,7 +233,7 @@ export class App {
       if (!this.cine) return;
       clearTimeout(timer); document.removeEventListener('keydown', onKey, true); el.remove(); this.cine = null;
       this.settings.set('cinematicSeen', true);
-      const k = STOPS.findIndex(s => s.id === 'b_whole');
+      const k = STOPS.findIndex(s => s.id === 't_body');
       if (this.nav.stopIndex !== k) this.nav.goToStop(k, 'fade');
       skip.blur(); this.renderer.domElement.focus();
       after && after();
@@ -382,7 +379,7 @@ export class App {
         h('span', { class: 'keyhint' }, h('kbd', {}, 'W'), h('kbd', {}, 'A'), h('kbd', {}, 'S'), h('kbd', {}, 'D'), ' / arrows move', this.world.current?.walk ? '' : [' · ', h('kbd', {}, 'R'), h('kbd', {}, 'F'), ' up/down'], ' · ', h('kbd', {}, 'E'), ' examine'));
       bar.append(ctr);
     }
-    if (st.twin) bar.append(h('button', { class: 'btn', onclick: () => this.switchPathway(), title: 'Switch between the blood and filtrate pathways (X)', 'aria-label': `Switch to the ${st.path === 'blood' ? 'filtrate' : 'blood'} pathway` }, `⇄ ${st.path === 'blood' ? 'Filtrate' : 'Blood'}`));
+    if (st.twin) bar.append(h('button', { class: 'btn', onclick: () => this.switchPathway(), title: 'Switch between following oxygen and carbon dioxide (X)', 'aria-label': `Switch to following ${st.path === 'o2' ? 'carbon dioxide' : 'oxygen'}` }, `⇄ ${st.path === 'o2' ? 'Follow CO₂' : 'Follow O₂'}`));
     bar.append(h('button', { class: 'btn', onclick: () => this.openMap(), title: 'Route map (M)' }, '☰ ' + t('nav.map')));
   }
 
@@ -397,7 +394,7 @@ export class App {
       h('h2', { class: 'cp-title' }, cp.title),
       h('p', { class: 'cp-brief' }, cp.brief),
       h('p', { class: 'cp-focus' }, h('strong', {}, 'Focus: '), cp.focus));
-    if (st.path) p.append(h('p', { class: `path-pill ${st.path}` }, st.path === 'blood' ? '● Following the BLOOD' : '● Following the FILTRATE', st.twin ? h('button', { class: 'btn small', onclick: () => this.switchPathway() }, '⇄ Switch') : null));
+    if (st.path) p.append(h('p', { class: `path-pill ${st.path}` }, st.path === 'o2' ? '● Following OXYGEN (O₂)' : '● Following CARBON DIOXIDE (CO₂)', st.twin ? h('button', { class: 'btn small', onclick: () => this.switchPathway() }, '⇄ Switch') : null));
     const ch = CHALLENGES[cp.id] || [];
     const chDone = challengeDone(d, cp.id);
     p.append(h('ul', { class: 'checklist' },
@@ -408,7 +405,7 @@ export class App {
     if (ch.length) btns.append(h('button', { class: 'btn primary', onclick: () => this.openChallenge(cp.id) }, chDone ? t('panel.review') : t('panel.challenge')));
     btns.append(h('button', { class: 'btn', onclick: () => this.openJournal('observations') }, t('panel.observe')));
     (CP_TOOLS[cp.id] || []).forEach(([tool, label]) => {
-      const invId = tool.replace(/^inv:/, ''), counted = exp.investigations.includes(invId) || ['waterBalance', 'osmosisCells'].includes(tool);
+      const invId = tool.replace(/^inv:/, ''), counted = exp.investigations.includes(invId);
       btns.append(h('button', { class: 'btn', onclick: () => this.openTool(tool) }, label + (counted ? '' : ' (optional)')));
     });
     if (SPEC_STOPS[cp.id]) btns.append(h('button', { class: 'btn', onclick: () => openInspector(this, SPEC_STOPS[cp.id]) }, 'Specimen inspector'));
@@ -426,7 +423,7 @@ export class App {
       list.append(h('li', {}, h('button', {
         class: `${cur ? 'current' : ''} ${st2.complete ? 'complete' : visited ? 'visited' : ''} ${this.inMode(j) ? '' : 'extra'}`,
         onclick: () => { onPick && onPick(); this.travelTo(j); }, 'aria-label': `${s2.name}${s2.path ? ` (${s2.path} pathway)` : ''}${st2.complete ? ' – checkpoint complete' : visited ? ' – visited' : ''}${this.inMode(j) ? '' : ' – not in this route'}`, 'aria-current': cur ? 'location' : null
-      }, h('span', { class: 'cp-n' }, st2.complete ? '✓' : c2.n), s2.name, s2.path ? h('span', { class: `path-dot ${s2.path}`, title: s2.path === 'blood' ? 'Blood pathway' : 'Filtrate pathway', 'aria-hidden': 'true' }) : null, h('span', { class: 'cp-meta' }, !this.inMode(j) ? 'extra' : visited ? 'visited' : ''))));
+      }, h('span', { class: 'cp-n' }, st2.complete ? '✓' : c2.n), s2.name, s2.path ? h('span', { class: `path-dot ${s2.path}`, title: s2.path === 'o2' ? 'Oxygen pathway' : 'Carbon dioxide pathway', 'aria-hidden': 'true' }) : null, h('span', { class: 'cp-meta' }, !this.inMode(j) ? 'extra' : visited ? 'visited' : ''))));
     });
     return list;
   }
@@ -444,7 +441,7 @@ export class App {
     if (!PATHWAYS[id] || this.store.data.pathway === id) return;
     this.store.data.pathway = id; this.store.save(); this.store.change && this.store.change('pathway');
     this.renderPanel(); this.updateProgress();
-    toast(`Pathway: ${PATHWAYS[id].name}. ${id === 'foundation' ? 'Higher Tier-only items are now optional.' : id === 'advanced' ? 'Enrichment is tracked separately from your GCSE progress.' : ''}`, 'info', 4500);
+    toast(`Pathway: ${PATHWAYS[id].name}. ${id === 'ks3' ? 'Cards show simpler KS3 explanations first; only KS3 items count towards progress.' : id === 'foundation' ? 'Higher Tier-only items are now optional.' : id === 'advanced' ? 'Enrichment is tracked separately from your GCSE progress.' : ''}`, 'info', 4500);
   }
 
   // ---------- hotspot card ----------
@@ -454,8 +451,8 @@ export class App {
     if (this.store.discover(def.id)) toast(`New discovery: ${def.title}`, 'info', 2500);
     this.cardDef = def;
     card.innerHTML = '';
-    const cp = checkpointOf(def.stop);
-    const speakText = `${def.title}. ${def.narr || def.text} ${def.sf} ${def.misconception ? 'Common misconception: ' + def.misconception : ''}`;
+    const cp = checkpointOf(def.stop), ks3 = !!pathwayOf(this.store.data).ks3;
+    const speakText = `${def.title}. ${ks3 && def.k3 ? def.k3 + ' ' : ''}${def.narr || def.text} ${def.sf} ${def.misconception ? 'Common misconception: ' + def.misconception : ''}`;
     const listen = h('button', { class: 'btn small', onclick: () => {
       if (!this.audio.speechOK) { toast('Narration is not supported in this browser.', 'warn'); return; }
       if (listen.dataset.on === '1') { this.audio.stopSpeech(); listen.dataset.on = '0'; listen.textContent = t('card.listen'); return; }
@@ -470,7 +467,8 @@ export class App {
     card.append(...[top, h('h2', { tabindex: '-1', id: 'card-title' }, def.title),
       h('div', { class: 'row' }, listen),
       objectivesSec(def),
-      h('div', { class: 'card-sec' }, h('h4', {}, t('card.what')), h('p', {}, def.text)),
+      ks3 && def.k3 ? h('div', { class: 'card-sec ks3' }, h('h4', {}, 'In simple terms (KS3)'), h('p', {}, def.k3)) : null,
+      h('div', { class: 'card-sec' }, h('h4', {}, ks3 && def.k3 ? 'The GCSE explanation' : t('card.what')), h('p', {}, def.text)),
       h('div', { class: 'card-sec sf' }, h('h4', {}, t('card.sf')), h('p', {}, def.sf)),
       def.deep ? h('details', { class: 'card-sec more deep' }, h('summary', {}, 'Go deeper (optional, not needed for the exam)'), h('p', { class: 'small' }, def.deep)) : null,
       h('div', { class: 'card-sec' }, h('h4', {}, t('card.vocab')), h('div', { class: 'vocab' }, def.vocab.map(v => h('span', { tabindex: '0', title: VOCAB[v] || VOCAB[v.toLowerCase()] || '' }, v)))),
@@ -494,8 +492,8 @@ export class App {
           return h('button', { class: `btn small ${j === this.currentStop ? 'primary' : ''} ${this.inMode(j) ? '' : 'extra'}`, 'aria-current': j === this.currentStop ? 'location' : null, onclick: () => { m.close(); this.travelTo(j); } },
             s.path ? h('span', { class: `path-dot ${s.path}`, 'aria-hidden': 'true' }) : null, s.name, d.visited[j] ? ' ✓' : '', this.inMode(j) ? '' : ' (extra)'); })));
     });
-    m = openModal({ title: 'Route map: from blood to urine', wide: true, content: h('div', {},
-      h('p', { class: 'small muted' }, `${ex.name}. `, h('span', { class: 'path-dot blood', 'aria-hidden': 'true' }), ' blood pathway · ', h('span', { class: 'path-dot filtrate', 'aria-hidden': 'true' }), ' filtrate pathway. Your progress is kept wherever you go. Q returns to the whole body.'),
+    m = openModal({ title: 'Route map: from breath to ATP', wide: true, content: h('div', {},
+      h('p', { class: 'small muted' }, `${ex.name}. `, h('span', { class: 'path-dot o2', 'aria-hidden': 'true' }), ' oxygen pathway · ', h('span', { class: 'path-dot co2', 'aria-hidden': 'true' }), ' carbon dioxide pathway. Your progress is kept wherever you go. Q returns to the whole body.'),
       h('div', { class: 'map-grid' }, groups)) });
   }
   openChallenge(cpId) {
@@ -525,7 +523,7 @@ export class App {
     const row = (k, tx) => h('tr', {}, h('td', {}, k), h('td', {}, tx));
     openModal({ title: 'Help & controls', content: h('div', {},
       h('h3', {}, 'Your mission'),
-      h('p', {}, 'Investigate how the kidneys keep the body’s internal environment constant. Follow the blood into the kidney, through the filter and along the tubule, track dissolved substances, and discover how the body makes urine without losing the materials it needs. Then visit the clinic to explore dialysis and transplants.'),
+      h('p', {}, 'Follow a breath of air from the atmosphere into the lungs, across the alveolar wall into the blood, round the body to a working muscle, and into a mitochondrion where aerobic respiration transfers energy. Find out how breathing, gas exchange and respiration are linked – and what happens when muscles cannot get enough oxygen. Then test your ideas in the exercise lab.'),
       h('h3', {}, 'Controls'),
       h('table', { class: 'compare' }, h('tbody', {},
         row('Guided route', 'Next / Previous buttons, or N and P. Drag the view or use the arrow keys (or I J K L) to look around.'),
@@ -533,8 +531,8 @@ export class App {
         row('Looking around', 'Drag with the mouse, or turn on mouse lock in Settings (Esc releases it).'),
         row('Hotspots', 'Select a glowing marker (Tab also reaches them). With the mouse locked, aim at one and press E.'),
         row('Identify structures', 'Click a particle or structure in the 3D view to name it (field tasks use this). Every field task also has a keyboard list.'),
-        row('Blood ⇄ filtrate', 'Where the two pathways run side by side, “Switch pathway” (X) jumps to the same place on the other one.'),
-        row('Substance tracker', 'Top right. Follows one minute of blood flow from the renal artery to urine. Each bar shows how much of what was filtered is still in the filtrate. “Details” opens the amounts, the concentration view and the conservation check.'),
+        row('Oxygen ⇄ carbon dioxide', 'Where the two gases travel side by side (barrier, heart, muscle), “Switch” (X) jumps to the same place following the other gas.'),
+        row('Gas tracker', 'Top right. Follows oxygen from the atmosphere to the mitochondria (or carbon dioxide back again). Bars show the partial pressure (concentration) here; it also shows where the gas goes next. “Details” opens the one-minute balance, the pressure profile and the conservation check.'),
         row('Scale', 'The Scale steps (bottom left) move between body, organ, tissue, cell and molecular levels. ▸ opens what is enlarged and a scale bar where the view is calibrated.'),
         row('Highlight', 'In the Controls panel, choose one substance to follow; the other particles fade.'),
         row('Focus mode', 'The ◧ button (or V) hides the side panels for a clear view; “Show panels” brings them back.'),
@@ -542,8 +540,8 @@ export class App {
       h('h3', {}, 'Reading what you see'),
       h('ul', {},
         h('li', {}, '3D models are ILLUSTRATIVE models based on scientific evidence. Where a view is calibrated, a scale bar shows real size; otherwise the scale panel says what is enlarged.'),
-        h('li', {}, 'Molecules are drawn as symbols with a fixed shape and colour (water = blue drop, glucose = yellow hexagon, urea = purple triangle, ions = green cross, protein = orange cluster), hugely enlarged and far fewer than in reality.'),
-        h('li', {}, 'All numbers come from one simplified kidney model with rounded typical values. They are for learning, not for medical use.'),
+        h('li', {}, 'Molecules are drawn as symbols with a fixed shape and colour (oxygen = red pair, carbon dioxide = grey-and-red rod, glucose = yellow hexagon, water = blue drop, lactic acid = orange, ethanol = purple), hugely enlarged and far fewer than in reality.'),
+        h('li', {}, 'All numbers come from one simplified respiration model of a fictional person, with rounded typical values. They are for learning, not for medical or training use.'),
         h('li', {}, 'Items tagged “Beyond GCSE” are enrichment; “Higher Tier” items are for Higher Tier only; “Biology only” items are in GCSE Biology but not Combined Science.')),
       h('h3', {}, 'Saving'),
       h('p', {}, 'Progress saves automatically in this browser on this device. Use the journal’s “Summary & export” tab to print or download your report.'),
@@ -589,7 +587,7 @@ export class App {
       range('moveSpeed', 'Movement speed (free exploration)', 1, 10, 0.5),
       range('flightSpeed', 'Guided travel speed', 4, 16, 1),
       range('bioSpeed', 'Speed of the biology (flowing blood and moving particles)', 0.25, 2, 0.25, v => v + '×'),
-      toggle('tracker', 'Show the substance tracker'),
+      toggle('tracker', 'Show the gas tracker'),
       toggle('showEnrichment', 'Show Beyond GCSE hotspots', 'Extra detail such as how the loop of Henle works.'),
       range('volume', 'Sound volume', 0, 1, 0.05, v => Math.round(v * 100) + '%'),
       toggle('autoNarrate', 'Read information cards aloud automatically', 'Uses your browser’s built-in voice.'),
@@ -631,15 +629,15 @@ export class App {
       };
       if (cine.checked) this.playCinematic(start); else start();
     };
-    m = openModal({ title: 'Renal Expedition: Journey Through the Nephron', content: h('div', {},
+    m = openModal({ title: 'Respiratory Expedition: From Breath to ATP', content: h('div', {},
       h('div', { class: 'intro-hero' },
-        h('p', { style: { margin: 0, fontSize: '1.1rem' } }, h('strong', {}, 'Mission briefing. '), 'From blood to urine: travel from the whole body into a kidney, through its filter and along its tubules, down to single molecules crossing a membrane.'),
-        h('p', {}, 'Your task: find out how the kidneys keep the body’s water and nitrogen balance – filtering the blood and taking back what the body needs – and how kidney failure is treated.')),
+        h('p', { style: { margin: 0, fontSize: '1.1rem' } }, h('strong', {}, 'Mission briefing. '), 'Follow a breath. Explore the lungs. Discover how cells transfer energy. Travel from the whole body into the airways and alveoli, across the barrier into the blood, to a working muscle and inside a mitochondrion.'),
+        h('p', {}, 'Your task: find out how breathing, gas exchange and respiration work together – and how your body copes when exercise demands more energy than oxygen can supply.')),
       h('ul', {},
-        h('li', {}, 'Follow the blood or the filtrate, and switch between them where they run side by side.'),
-        h('li', {}, 'A substance tracker follows water, glucose, urea, ions, proteins and cells all the way to urine.'),
-        h('li', {}, 'Change ADH, blood pressure, energy supply and dialysis fluid and see the effects – all from one shared model.'),
-        h('li', {}, 'Five virtual investigations (none is an AQA required practical), a data lab, a homeostasis simulator and a treatment evaluation.')),
+        h('li', {}, 'Follow oxygen or carbon dioxide, and switch between them where they travel side by side.'),
+        h('li', {}, 'A gas tracker follows oxygen and carbon dioxide all the way between the air and the mitochondria.'),
+        h('li', {}, 'Control a breath, change exercise intensity, oxygen supply and temperature and see the effects – all from one shared model.'),
+        h('li', {}, 'Six virtual investigations (none is an AQA required practical) and a comparison of exchange surfaces.')),
       name,
       h('h3', { style: { margin: '14px 0 6px' } }, 'Choose your pathway'), pwSel,
       h('h3', { style: { margin: '14px 0 6px' } }, 'Choose your expedition length'), exSel, misSel,
@@ -698,6 +696,7 @@ function cardTags(def) {
   return [
     gcse ? h('span', { class: 'tag gcse', title: 'Contains examinable content for AQA GCSE Biology 8461' }, t('card.gcse')) : h('span', { class: 'tag ext', title: 'Optional: this card has no compulsory GCSE content for this section' }, 'Optional'),
     set.has('ht') ? h('span', { class: 'tag ht', title: 'Higher Tier only' }, t('card.ht')) : null,
+    c.ks3 ? h('span', { class: 'tag ks3', title: 'Also part of the KS3 pathway' }, 'KS3') : null,
     c.bio ? h('span', { class: 'tag bio', title: 'Separate Biology only (not in Combined Science); examined at both tiers' }, 'Biology only') : null,
     set.has('beyond') ? h('span', { class: 'tag ext', title: 'Some names or detail on this card go beyond the GCSE specification' }, t('card.ext')) : null,
     h('span', { class: 'tag', title: 'AQA 8461 specification reference' }, `Spec ${c.spec}`)].filter(Boolean);

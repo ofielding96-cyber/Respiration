@@ -76,6 +76,7 @@ export function ventilationSim({ mode = 'quiet', R = MECH.R } = {}) {
       return MECH.FRC + f * tv;
     },
     step(dt) {
+      if (!(dt > 0)) return s; // a zero-length frame (e.g. paused biology) changes nothing and must not divide by zero
       const sub = Math.max(1, Math.ceil(dt / 0.01)), h = dt / sub;
       for (let i = 0; i < sub; i++) {
         s.t += h; s.V = this.drive(s.t);

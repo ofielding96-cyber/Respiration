@@ -73,22 +73,22 @@ const visitedAll = (d, ids) => ids.every(id => d.visited[stopIdx(id)]);
 // Badges that depend on Higher Tier content say so; on the Foundation pathway the HT parts are not required.
 const isHT = (d) => pathwayOf(d).counts.includes('ht');
 export const BADGES = [
-  { id: 'explorer', name: 'Renal Explorer', icon: '🧭', desc: 'Visit the whole body, a kidney cutaway, a nephron and the glomerulus, and use the scale steps at least once.',
-    check: d => visitedAll(d, ['b_whole', 'k_cut', 'n_overview', 'g_flow']) && !!d.flags.scaleStepped },
-  { id: 'filtration', name: 'Filtration Specialist', icon: '⚗', desc: 'Find what passes and what stays in the glomerulus, answer the filtration challenge, and complete the filtration investigation or data lab.',
-    check: d => ft(d, 'ft_filter') && challengeDone(d, 'cp_filter') && (invDone(d, 'filter') || invDone(d, 'datalab')) },
-  { id: 'reabsorption', name: 'Reabsorption Expert', icon: '♻', desc: 'Catch glucose, ions and water being reabsorbed, and correctly calculate the percentage of filtered water reabsorbed.',
-    check: d => ft(d, 'ft_reabsorb') && correct(d, 'pc_q2') && challengeDone(d, 'cp_reabs') },
-  { id: 'tracker', name: 'Molecular Tracker', icon: '🔎', desc: 'Follow the substance tracker from the renal artery to urine (visit every tracker stage), switch between amount and concentration view, and switch between the blood and filtrate pathways.',
-    check: d => !!d.flags.trackerStages && Object.keys(d.flags.trackerStages).length >= 5 && !!d.flags.trackerView && !!d.flags.pathSwitched },
-  { id: 'homeostasis', name: 'Homeostasis Hero', icon: '⚖', desc: 'Balance the water budget, compare body cells in different fluids and run the homeostasis simulator with feedback on and off.',
-    check: d => ft(d, 'ft_water') && ft(d, 'ft_cells') && invDone(d, 'homeostasis') },
-  { id: 'hormone', name: 'Hormone Investigator', icon: '🧪', desc: 'Higher Tier: complete the ADH field task, the ADH challenge and the ADH investigation. (Foundation: complete the water balance challenge question and the simulator.)',
-    check: d => isHT(d) ? (ft(d, 'ft_adh') && challengeDone(d, 'cp_adh') && invDone(d, 'adh')) : (correct(d, 'ad_q5') && invDone(d, 'homeostasis')) },
-  { id: 'dialysis', name: 'Dialysis Scientist', icon: '🩺', desc: 'Break and fix the dialysis fluid, complete the dialysis investigation and the treatment evaluation.',
-    check: d => ft(d, 'ft_dialysis') && invDone(d, 'dialysis') && invDone(d, 'treatment') },
-  { id: 'master', name: 'Renal Expedition Master', icon: '★', desc: 'Complete every checkpoint challenge, every exam question on your pathway (including all three 6-mark questions), all five investigations, the data lab, the simulator and the treatment evaluation.',
-    check: d => CHECKPOINTS.every(cp => challengeDone(d, cp.id)) && EXAM.every(s => countedQs(d, s.questions).every(q => done(d, q.id))) && Object.keys(INV_NAMES).every(x => invDone(d, x)) }
+  { id: 'airway', name: 'Airway Explorer', icon: '🫁', desc: 'Follow the air from the whole body down the trachea, past the cilia and along the bronchioles to the alveoli, use the scale steps, and order the airways correctly.',
+    check: d => visitedAll(d, ['t_body', 'a_trachea', 'e_cilia', 'a_bronchiole', 'a_terminal']) && !!d.flags.scaleStepped && correct(d, 'ai_q1') },
+  { id: 'ventilation', name: 'Ventilation Specialist', icon: '🌬', desc: 'Take control of a breath, complete the breathing challenge and run the ventilation model.',
+    check: d => ft(d, 'ft_breathe') && challengeDone(d, 'cp_mech') && invDone(d, 'ventilation') },
+  { id: 'alveolar', name: 'Alveolar Investigator', icon: '🔬', desc: 'Discover the three main adaptations of the alveoli (surface area, thin walls, capillaries), correctly calculate a surface area to volume ratio and finish the alveoli challenge.',
+    check: d => has(d, ['h_al_sa', 'h_al_thin', 'h_al_cap']) && correct(d, 'al_q3') && challengeDone(d, 'cp_alv') },
+  { id: 'diffusion', name: 'Diffusion Detective', icon: '🔎', desc: 'Complete the alveolar diffusion investigation and the barrier challenge, and switch between the oxygen and carbon dioxide pathways.',
+    check: d => invDone(d, 'diffusion') && challengeDone(d, 'cp_cross') && !!d.flags.pathSwitched },
+  { id: 'courier', name: 'Oxygen Courier', icon: '🩸', desc: 'Follow the gas tracker through at least seven stages of the pathway and put the route from the lungs to the muscle in the correct order.',
+    check: d => !!d.flags.trackerStages && Object.keys(d.flags.trackerStages).length >= 7 && correct(d, 'de_q1') },
+  { id: 'mito', name: 'Mitochondrial Explorer', icon: '⚡', desc: 'Find the mitochondria in a muscle fibre and the aerobic respiration reaction, meet the molecules of the equation and complete its word equation.',
+    check: d => has(d, ['h_mf_mito', 'h_mi_aerobic']) && ft(d, 'ft_atoms') && correct(d, 'mi_q2') },
+  { id: 'ferment', name: 'Fermentation Scientist', icon: '🍞', desc: 'Spot the products of anaerobic respiration, complete the yeast investigation and match the products to each organism.',
+    check: d => ft(d, 'ft_anaer') && invDone(d, 'yeast') && correct(d, 'an_q3') },
+  { id: 'exercise', name: 'Exercise Physiologist', icon: '🏃', desc: 'Complete the exercise and oxygen debt investigations and the exercise lab challenge (Higher Tier items count only on the Higher and Advanced pathways).',
+    check: d => invDone(d, 'exercise') && invDone(d, 'debt') && challengeDone(d, 'cp_lab') }
 ];
 
 export function evaluateBadges(store) {
@@ -107,11 +107,11 @@ export function certificateReady(d) {
   sc.exam.forEach(s => { if (!examSectionDone(d, s)) missing.push(`Exam practice: ${s.title}`); });
   return { ready: missing.length === 0, missing, mode: sc.ex };
 }
-// The five virtual investigations (none is an AQA required practical) and three interactive activities.
+// The six virtual investigations (none is an AQA required practical) and the exchange-surfaces comparison.
 export const INV_NAMES = {
-  filter: 'Investigation 1: The filtration barrier', reabs: 'Investigation 2: Selective reabsorption', adh: 'Investigation 3: ADH and water reabsorption (HT)',
-  dialysis: 'Investigation 4: The dialysis membrane', data: 'Investigation 5: Interpreting renal data',
-  datalab: 'Filtration data laboratory (MS 4a)', homeostasis: 'Homeostasis simulator (negative feedback)', treatment: 'Evaluating kidney treatments'
+  ventilation: 'Investigation 1: Modelling ventilation (KS3)', diffusion: 'Investigation 2: Alveolar diffusion', exercise: 'Investigation 3: The effect of exercise',
+  yeast: 'Investigation 4: Yeast fermentation', debt: 'Investigation 5: Oxygen debt and recovery', volumes: 'Investigation 6: Lung volumes',
+  exchange: 'Comparing exchange surfaces'
 };
-export const INVESTIGATIONS = ['filter', 'reabs', 'adh', 'dialysis', 'data'];
-export const ACTIVITIES = ['datalab', 'homeostasis', 'treatment'];
+export const INVESTIGATIONS = ['ventilation', 'diffusion', 'exercise', 'yeast', 'debt', 'volumes'];
+export const ACTIVITIES = ['exchange'];

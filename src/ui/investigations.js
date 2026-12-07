@@ -1,242 +1,372 @@
 import { h, openModal, toast, autosave } from './dom.js';
 import { renderQuestion } from './quiz.js';
-import { PARTICLES, sieving, filtrateVolume, netFiltrationPressure, NFP_OTHER, kidneyMinute, runDialysis, DIALYSIS_FLUIDS, PATIENT_START } from '../sim/renal.js';
+import { boylePressure, diffusionRate, labReading, simulateSession, oxygenDebt, recoveryTime, steady, yeastCO2, LUNG_VOLUMES, VC, TLC, cubeSAV, REACTIONS } from '../sim/respiration.js';
 import { lineChartSVG, barChartSVG, tableHTML, LINE2 } from '../content/figures.js';
+import { EXCHANGE_QUESTIONS } from '../content/questions.js';
 import { questionCounts, pathwayOf } from '../content/curriculum.js';
 import { INV_NAMES, INVESTIGATIONS, invDone } from '../core/progress.js';
 import { expeditionOf } from '../content/expeditions.js';
-import { openDataLab } from './datalab.js';
-import { openSimulator } from './simulator.js';
-import { openTreatment } from './treatment.js';
 
-// Five VIRTUAL investigations. None of them is an AQA required practical: the renal topic has no required practical.
-// Each one follows the same scientific structure – aim, variables, prediction, method, results from the shared model,
-// analysis, conclusion and evaluation – and is assessed with objective questions plus self-assessed written answers.
+// Six VIRTUAL investigations and one comparison activity. None is an AQA required practical: GCSE topic 4.4.2 has no
+// required practical (the yeast investigation resembles a common class practical, but it is run here as a simulation).
+// Each follows the same structure – aim, variables, prediction, method, results from the shared respiration model,
+// analysis, conclusion, evaluation and the limits of the model – and is assessed with objective questions plus
+// self-assessed written answers (no keyword marking).
 const o = (t, ok, fb) => ({ t, ok: !!ok, fb });
 const r = (x, dp = 1) => Math.round(x * 10 ** dp) / 10 ** dp;
 /** seeded random numbers, so every pupil's "measurement variation" is reproducible (and testable) */
 export function seeded(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const sortedKeys = (rows) => Object.keys(rows || {}).map(Number).sort((a, b) => a - b);
+const slider = (label, min, max, step, value, unit, onInput) => {
+  const lbl = h('span', { class: 'ec-val' }, `${value}${unit}`);
+  const s = h('input', { type: 'range', min, max, step, value, 'aria-label': label });
+  s.addEventListener('input', () => { lbl.textContent = `${s.value}${unit}`; onInput(Number(s.value)); });
+  return h('div', { class: 'ec-row' }, h('label', { class: 'small' }, label, ' ', lbl), s);
+};
 
-// ------------------------------------------------------------------------------------------------ 1 · filtration barrier
+// ------------------------------------------------------------------------------------------------ 1 · modelling ventilation (KS3)
+export const SYRINGE_V0 = 50; // cm³ of air sealed in the model chest
 const INV1 = {
-  id: 'filter', aim: 'To find out how the pressure of the blood in the glomerulus, and the size of a particle, affect what is filtered.',
-  vars: { iv: 'Blood pressure in the glomerular capillaries (mmHg)', dv: 'Volume of filtrate formed per minute; % of each particle that passes the filter', cv: 'Pressure in the capsule and pull of the blood proteins (kept at 15 and 30 mmHg); the filter itself' },
-  predict: 'Predict: what will happen to the volume of filtrate if the blood pressure increases? Which particles will pass through?',
-  method: ['Set the capillary blood pressure.', 'Select “Record” to measure the filtrate volume and the particles in the filtrate.', 'Record results at FIVE different pressures between 40 and 70 mmHg.', 'Plot filtrate volume against pressure.'],
-  need: (inv) => Object.keys(inv.rows || {}).length >= 5,
-  needText: 'Record at least five pressures.',
+  id: 'ventilation', aim: 'KS3: to use a model chest (a sealed syringe, like the bell-jar model) to find out how changing the volume of the chest changes the pressure of the air inside – and so which way air moves.',
+  vars: { iv: 'Volume of the sealed model chest (cm³)', dv: 'Pressure of the air inside (kPa); which way air would flow if the outlet were opened', cv: 'The amount of air sealed inside (50 cm³ at 101.3 kPa); temperature; outside air pressure (101.3 kPa)' },
+  predict: 'Predict: what will happen to the pressure inside the model chest when you make its volume bigger, like the chest when you breathe in?',
+  method: ['Seal 50 cm³ of air in the model chest (the outlet is closed).', 'Pull the plunger (like the diaphragm moving down) or push it in, to set a new volume.', 'Select “Record” to measure the pressure inside.', 'Record the pressure at FIVE or more different volumes between 30 and 100 cm³.', 'Then open the outlet and watch which way the air moves.'],
+  need: (inv) => sortedKeys(inv.rows).length >= 5 && !!inv.opened,
+  needText: 'Record at least five volumes and open the outlet once.',
   model(app, inv, save) {
-    let p = 55;
-    const out = h('div', { class: 'inv-out' }), tbl = h('div', {}), graph = h('div', {});
-    const s = h('input', { type: 'range', min: 40, max: 70, step: 5, value: p, 'aria-label': 'Glomerular capillary blood pressure, mmHg' });
-    const lbl = h('span', { class: 'ec-val' });
+    let v = 50;
+    const out = h('p', { class: 'small', role: 'status', 'aria-live': 'polite' }), tbl = h('div', {}), graph = h('div', {}), pic = h('div', { class: 'inv-pic' });
     const show = () => {
-      const nfp = netFiltrationPressure(p), v = filtrateVolume(p);
-      lbl.textContent = `${p} mmHg`;
-      out.innerHTML = '';
-      out.append(h('p', { class: 'small' }, `Pushing out: ${p} mmHg. Opposing: capsule ${NFP_OTHER.capsule} + blood proteins ${NFP_OTHER.oncotic} mmHg. Net pressure: ${nfp} mmHg → filtrate ${v} cm³ per minute.`),
-        h('div', { html: tableHTML(['Particle', 'Size (radius)', '% passing the filter'], PARTICLES.map(x => [x.name, x.r >= 1000 ? '≈ 3.5 µm' : `${x.r} nm`, v > 0 ? `${r(sieving(x.r) * 100)} %` : 'none filtered (no net pressure)'])) }));
+      const P = boylePressure(SYRINGE_V0, v), d = P - 101.3;
+      out.textContent = `Volume ${v} cm³ · pressure inside ${r(P)} kPa (outside 101.3 kPa). ${Math.abs(d) < 0.05 ? 'Pressures are equal – no air would move.' : d < 0 ? 'Pressure inside is LOWER than outside – if the outlet were opened, air would be pushed IN.' : 'Pressure inside is HIGHER than outside – if the outlet were opened, air would be pushed OUT.'}`;
+      const w = 60 + v * 2.2;
+      pic.innerHTML = `<svg viewBox="0 0 340 90" width="340" height="90" role="img" aria-label="Model chest: a syringe holding ${v} cm³ of air"><rect x="20" y="25" width="250" height="40" rx="4" fill="none" stroke="#9fb3c8" stroke-width="2"/><rect x="20" y="27" width="${w - 20}" height="36" fill="${d < 0 ? '#cfe6ff' : '#ffe1cf'}" opacity=".7"/><rect x="${w}" y="22" width="8" height="46" fill="#5a6b7d"/><rect x="${w + 8}" y="41" width="${330 - w}" height="8" fill="#5a6b7d"/><text x="26" y="18" font-size="12" fill="currentColor">${r(P)} kPa inside</text><text x="${Math.min(w - 64, 200)}" y="84" font-size="12" fill="currentColor">${v} cm³</text></svg>`;
       const rows = inv.rows || {};
-      tbl.innerHTML = tableHTML(['Pressure / mmHg', 'Net pressure / mmHg', 'Filtrate / cm³ per min', 'Glucose filtered?', 'Albumin filtered?'], Object.keys(rows).map(Number).sort((a, b) => a - b).map(k => [k, netFiltrationPressure(k), rows[k], rows[k] > 0 ? 'yes' : 'no', 'no (< 0.2 %)']), 'Your results');
-      const pts = Object.keys(rows).map(Number).sort((a, b) => a - b).map(k => [k, rows[k]]);
-      graph.innerHTML = pts.length > 1 ? lineChartSVG({ title: 'Filtrate volume against blood pressure', series: [{ name: 'Filtrate', ...LINE2[0], points: pts }], xMin: 40, xMax: 70, xStep: 5, xLabel: 'Blood pressure in the glomerulus / mmHg', yLabel: 'Filtrate / cm³ per min', yMin: 0, yMax: 300, yStep: 50 }) : '';
+      tbl.innerHTML = tableHTML(['Volume / cm³', 'Pressure inside / kPa', 'Compared with outside', 'Air would move…'], sortedKeys(rows).map(k => [k, rows[k], rows[k] < 101.25 ? 'lower' : rows[k] > 101.35 ? 'higher' : 'equal', rows[k] < 101.25 ? 'in' : rows[k] > 101.35 ? 'out' : 'no movement']), 'Your results');
+      const pts = sortedKeys(rows).map(k => [k, rows[k]]);
+      graph.innerHTML = pts.length > 1 ? lineChartSVG({ title: 'Pressure inside the model chest against its volume', series: [{ name: 'Pressure', ...LINE2[0], points: pts }], xMin: 30, xMax: 100, xStep: 10, xLabel: 'Volume of the model chest / cm³', yLabel: 'Pressure / kPa', yMin: 40, yMax: 180, yStep: 20, band: [100.3, 102.3, 'outside air pressure'], markers: true }) : '';
     };
-    s.addEventListener('input', () => { p = Number(s.value); show(); });
-    const rec = h('button', { class: 'btn primary small', onclick: () => { save({ rows: { ...(inv.rows || {}), [p]: filtrateVolume(p) } }); show(); } }, 'Record');
+    const opened = h('p', { class: 'small' });
+    const open = h('button', { class: 'btn small', onclick: () => {
+      const P = boylePressure(SYRINGE_V0, v);
+      opened.textContent = Math.abs(P - 101.3) < 0.05 ? 'Outlet opened: the pressures were already equal, so no air moved. Try again at a different volume.' : P < 101.3 ? `Outlet opened: air rushed IN until the pressure inside was 101.3 kPa again – just as air enters the lungs when the chest volume increases.` : 'Outlet opened: air was pushed OUT until the pressure inside was 101.3 kPa again – just as air leaves the lungs when the chest volume decreases.';
+      if (Math.abs(P - 101.3) >= 0.05) save({ opened: true });
+    } }, 'Open the outlet');
+    const rec = h('button', { class: 'btn primary small', onclick: () => { save({ rows: { ...(inv.rows || {}), [v]: r(boylePressure(SYRINGE_V0, v)) } }); show(); } }, 'Record');
     show();
-    return h('div', {}, h('div', { class: 'ec-row' }, h('label', { class: 'small' }, 'Capillary blood pressure ', lbl), s), rec, out, tbl, graph);
+    return h('div', {}, slider('Volume of the model chest, cm³', 30, 100, 5, v, ' cm³', (x) => { v = x; show(); }), pic, h('div', { class: 'ec-row' }, rec, open), out, opened, tbl, graph);
   },
   qs: [
-    { id: 'inv1_q1', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'Which statement describes the pattern in your results?',
-      options: [o('Above about 45 mmHg, the higher the pressure, the more filtrate is formed', 1, 'Correct – below 45 mmHg the pressures balance and nothing is filtered.'), o('Pressure has no effect on filtration', 0, 'Look at your table.'), o('Higher pressure lets albumin through', 0, 'Albumin stays in the blood at every pressure in the model: it is too large.'), o('The filtrate volume halves when the pressure doubles', 0, 'Volume increases with pressure.')] },
-    { id: 'inv1_nfp', type: 'calc', ao: 'AO2', marks: 1, cmd: 'Calculate', prompt: 'Blood pressure in the glomerulus is 60 mmHg. The pressure in the capsule is 15 mmHg and the pull of the blood proteins is 30 mmHg. Calculate the net filtration pressure.', answer: 15, abs: 0.01, unit: 'mmHg', solution: ['Net pressure = 60 − 15 − 30 = 15 mmHg'] },
-    { id: 'inv1_q2', type: 'mcq', ao: 'AO2', marks: 1, prompt: 'Why are glucose and urea found in the filtrate but albumin is not?',
-      options: [o('Glucose and urea molecules are small enough to pass through the filter; albumin is too large', 1, 'Correct – filtration separates by size, not by usefulness.'), o('The filter only lets waste through', 0, 'Glucose is useful but is still filtered.'), o('Albumin is used up in the glomerulus', 0, 'Albumin stays in the blood.'), o('Albumin is reabsorbed', 0, 'It is never filtered in the first place.')] },
-    { id: 'inv1_eval', type: 'short', ao: 'AO3', marks: 2, cmd: 'Evaluate', prompt: 'Give TWO ways in which this model is different from a real kidney. (2 marks)',
-      points: ['The real kidney keeps its filtration rate fairly steady over a range of blood pressures (the model increases in a straight line)', 'Real filter pores are not all the same size / charge also matters / real particles are not perfect spheres', 'The model uses rounded typical values, not measurements'] }
+    { id: 'inv1_q1', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'KS3: which statement describes the pattern in your results?',
+      options: [o('As the volume increases, the pressure inside decreases', 1, 'Correct – the same amount of air spreads out into a bigger space.'), o('As the volume increases, the pressure inside increases', 0, 'Look at your table again.'), o('The volume has no effect on the pressure', 0, 'The pressure changed a lot.'), o('The pressure only changes when the outlet is open', 0, 'It changed while the outlet was closed.')] },
+    { id: 'inv1_q2', type: 'mcq', ao: 'AO2', marks: 1, prompt: 'KS3: in the real chest, what plays the part of pulling the plunger out?',
+      options: [o('The diaphragm contracting and flattening, and the intercostal muscles moving the ribs up and out', 1, 'Correct – both increase the volume of the chest.'), o('The lungs sucking air in', 0, 'Lungs have no muscle to do this: they follow the chest wall.'), o('The heart beating', 0, 'The heart pumps blood, not air.'), o('Air pushing the ribs outwards', 0, 'The muscles move first; the air follows.')] },
+    { id: 'inv1_calc', type: 'calc', ao: 'AO2', marks: 1, cmd: 'Calculate', prompt: 'The model chest holds 50 cm³ of air at 101.3 kPa. The volume is increased to 80 cm³ with the outlet closed. The pressure × volume stays the same. Calculate the new pressure. Give your answer to 1 decimal place.', answer: r(boylePressure(50, 80)), abs: 0.15, unit: 'kPa', solution: ['101.3 × 50 = new pressure × 80', 'new pressure = 5065 ÷ 80 = 63.3 kPa'] },
+    { id: 'inv1_eval', type: 'short', ao: 'AO3', marks: 2, cmd: 'Evaluate', prompt: 'KS3: give TWO ways in which this model (or the bell-jar model) is different from a real chest. (2 marks)',
+      points: ['A real chest has ribs and intercostal muscles that also move; the model has only one moving part', 'The real chest wall is not rigid / the real diaphragm is a dome-shaped muscle, not a plunger or rubber sheet', 'Real lungs are not balloons: they are millions of alveoli and stay attached to the chest wall (pleural membranes)', 'The real change in pressure is very small (less than 1 kPa) because air flows in as the chest expands'] }
   ],
-  conclusion: 'Write a conclusion: how do blood pressure and particle size affect filtration?',
-  limits: ['A model, not a real kidney: values are rounded typical values.', 'In a real kidney, filtration stays fairly steady over a range of blood pressures; the model does not include this control (Beyond GCSE).', 'Particle sizes are approximate; the real filter also repels negatively charged proteins (Beyond GCSE).']
+  conclusion: 'KS3: write a conclusion: how does changing the volume of the chest make air move in and out?',
+  limits: ['A sealed syringe exaggerates the pressure change: in a real breath the outlet (the airway) is open, so air flows in as the volume rises and the pressure falls by less than 1 kPa (the 3D breathing scene shows this).', 'The model assumes the temperature stays the same (Boyle’s law).', 'It has one moving part; the real chest has the diaphragm AND the intercostal muscles and ribs.', 'Real lungs are elastic and recoil when the muscles relax – that is why quiet breathing out needs no muscle contraction.']
 };
 
-// ------------------------------------------------------------------------------------------------ 2 · selective reabsorption
+// ------------------------------------------------------------------------------------------------ 2 · alveolar diffusion
+export const DIFF_CASES = [
+  { id: 'normal', name: 'Healthy lung at rest', area: 1, distance: 1, gradient: 1 },
+  { id: 'exercise', name: 'Exercise (blood returning with less O₂ – steeper gradient)', area: 1, distance: 1, gradient: 1.6 },
+  { id: 'emphysema', name: 'Emphysema (alveolar walls broken down)', area: 0.4, distance: 1, gradient: 1 },
+  { id: 'fibrosis', name: 'Thickened barrier (e.g. fluid or scar tissue)', area: 1, distance: 2.5, gradient: 1 },
+  { id: 'altitude', name: 'High altitude (less O₂ in each breath)', area: 1, distance: 1, gradient: 0.65 }
+];
 const INV2 = {
-  id: 'reabs', aim: 'To find out how the energy supply of the tubule cells affects the reabsorption of glucose and water.',
-  vars: { iv: 'Energy available for active transport (% of normal) – e.g. reduced by a respiration poison', dv: 'Glucose in urine (mg per minute); urine volume (cm³ per minute)', cv: 'Blood glucose concentration (1.0 g/dm³), ADH level, filtration rate (120 cm³ per minute)' },
-  predict: 'Predict: what will happen to the glucose in the urine if the tubule cells cannot release energy by respiration?',
-  method: ['Set the energy supply of the tubule cells.', 'Select “Record”.', 'Record results for at least FIVE energy levels from 0 % to 100 %.', 'Look for the point where glucose first appears in the urine.'],
-  need: (inv) => Object.keys(inv.rows || {}).length >= 5,
-  needText: 'Record at least five energy levels.',
+  id: 'diffusion', aim: 'To find out how the surface area, the distance and the concentration gradient affect the rate of diffusion of oxygen from the alveoli into the blood.',
+  vars: { iv: 'Surface area, diffusion distance or concentration difference (change ONE at a time)', dv: 'Rate of oxygen diffusion (relative to a healthy lung at rest = 1)', cv: 'The other two factors, kept at their normal values; temperature' },
+  predict: 'Predict: what will happen to the rate of diffusion if the barrier between the air and the blood becomes twice as thick?',
+  method: ['Change ONE factor using its slider and keep the others at 1 (normal).', 'Select “Record” to measure the relative rate of diffusion.', 'Record at least FIVE results, including at least two for each factor you test.', 'Then test the five lung situations below and explain each one.'],
+  need: (inv) => Object.keys(inv.rows || {}).length >= 5 && (inv.cases || []).length >= 3,
+  needText: 'Record at least five results and test at least three lung situations.',
   model(app, inv, save) {
-    let e = 100;
-    const out = h('p', { class: 'small', role: 'status' }), tbl = h('div', {}), graph = h('div', {});
-    const s = h('input', { type: 'range', min: 0, max: 100, step: 10, value: e, 'aria-label': 'Energy available for active transport, percent of normal' });
-    const lbl = h('span', { class: 'ec-val' });
+    const f = { area: 1, distance: 1, gradient: 1 };
+    const out = h('p', { class: 'small', role: 'status', 'aria-live': 'polite' }), tbl = h('div', {}), bars = h('div', {}), caseOut = h('div', {});
+    const key = () => `${f.area}|${f.distance}|${f.gradient}`;
     const show = () => {
-      const k = kidneyMinute({ capacity: e / 100 });
-      lbl.textContent = `${e} %`;
-      out.textContent = `Glucose filtered ${r(k.glucose.filtered)} mg/min · reabsorbed ${r(k.glucose.reabsorbed)} mg/min · in urine ${r(k.glucose.urine)} mg/min. Water reabsorbed ${r(k.waterReabsorbedPct, 2)} % · urine ${r(k.urineVolume, 2)} cm³/min.`;
+      const rate = diffusionRate(f);
+      out.textContent = `Surface area ×${f.area} · distance ×${f.distance} · concentration difference ×${f.gradient} → rate of diffusion ×${r(rate, 2)} (healthy lung at rest = 1).`;
       const rows = inv.rows || {};
-      const keys = Object.keys(rows).map(Number).sort((a, b) => b - a);
-      tbl.innerHTML = tableHTML(['Energy supply / %', 'Glucose in urine / mg per min', 'Urine volume / cm³ per min'], keys.map(k2 => [k2, rows[k2].g, rows[k2].v]), 'Your results');
-      graph.innerHTML = keys.length > 1 ? lineChartSVG({ title: 'Glucose in urine against energy supply', series: [{ name: 'Glucose', ...LINE2[0], points: keys.slice().sort((a, b) => a - b).map(k2 => [k2, rows[k2].g]) }], xMax: 100, xStep: 20, xLabel: 'Energy available for active transport / %', yLabel: 'Glucose in urine / mg per min', yMin: 0, yMax: 125, yStep: 25 }) : '';
+      tbl.innerHTML = tableHTML(['Surface area', 'Distance', 'Concentration difference', 'Relative rate'], Object.keys(rows).map(k => [...k.split('|'), rows[k]]), 'Your results (relative to normal = 1)');
     };
-    s.addEventListener('input', () => { e = Number(s.value); show(); });
-    const rec = h('button', { class: 'btn primary small', onclick: () => { const k = kidneyMinute({ capacity: e / 100 }); save({ rows: { ...(inv.rows || {}), [e]: { g: r(k.glucose.urine), v: r(k.urineVolume, 2) } } }); show(); } }, 'Record');
-    show();
-    return h('div', {}, h('div', { class: 'ec-row' }, h('label', { class: 'small' }, 'Energy supply ', lbl), s), rec, out, tbl, graph,
-      h('p', { class: 'small muted' }, 'In the 3D tubule cell you can also turn the energy supply down (Controls) and watch glucose and ions stop moving.'));
+    const drawCases = () => {
+      const done = new Set(inv.cases || []);
+      caseOut.innerHTML = '';
+      caseOut.append(h('div', { class: 'station-grid' }, DIFF_CASES.map(c => h('button', { class: 'station-btn', 'aria-pressed': String(done.has(c.id)), onclick: () => { save({ cases: [...new Set([...(inv.cases || []), c.id])] }); drawCases(); } },
+        h('span', {}, h('strong', {}, c.name, done.has(c.id) ? ' ✓' : ''), h('br'), h('span', { class: 'small muted' }, done.has(c.id) ? `area ×${c.area}, distance ×${c.distance}, difference ×${c.gradient} → rate ×${r(diffusionRate(c), 2)}` : 'Select to test'))))));
+      const tested = DIFF_CASES.filter(c => done.has(c.id));
+      bars.innerHTML = tested.length ? barChartSVG({ title: 'Relative rate of oxygen diffusion', groups: tested.map(c => ({ label: c.id, values: [r(diffusionRate(c), 2)] })), series: [{ name: 'Relative rate (healthy at rest = 1)', colour: '#338ced' }], yMax: 2, yStep: 0.5, yLabel: 'Relative rate' }) : '';
+    };
+    const rec = h('button', { class: 'btn primary small', onclick: () => { save({ rows: { ...(inv.rows || {}), [key()]: r(diffusionRate(f), 2) } }); show(); } }, 'Record');
+    show(); drawCases();
+    return h('div', {},
+      slider('Surface area (× normal)', 0.25, 2, 0.25, 1, '', (x) => { f.area = x; show(); }),
+      slider('Diffusion distance (× normal)', 0.5, 4, 0.5, 1, '', (x) => { f.distance = x; show(); }),
+      slider('Concentration difference (× normal)', 0.25, 2, 0.25, 1, '', (x) => { f.gradient = x; show(); }),
+      rec, out, tbl, h('h4', {}, 'Lung situations'), caseOut, bars);
   },
   qs: [
-    { id: 'inv2_q1', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'Glucose appeared in the urine when the energy supply was very low. What does this suggest about how glucose is reabsorbed?',
-      options: [o('By active transport, which needs energy from respiration', 1, 'Correct.'), o('By osmosis', 0, 'Osmosis is the movement of water.'), o('By filtration', 0, 'Filtration happens in the glomerulus, not reabsorption.'), o('It does not need energy', 0, 'Reabsorption stopped when energy was removed.')] },
-    { id: 'inv2_q2', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'The urine volume also increased as the energy supply fell. Suggest why.',
-      options: [o('Fewer solutes were reabsorbed, so less water followed them back into the blood by osmosis', 1, 'Correct – water follows the reabsorbed solutes.'), o('Water is reabsorbed by active transport', 0, 'Water moves by osmosis.'), o('More blood was filtered', 0, 'The filtration rate was a control variable.'), o('ADH stopped working', 0, 'ADH was kept constant.')] },
-    { id: 'inv2_q3', type: 'short', ao: 'AO2', marks: 2, cmd: 'Explain', prompt: 'The cells lining the tubule contain many mitochondria. Explain why. (2 marks)',
-      points: ['Mitochondria are where (aerobic) respiration happens / release energy', 'Energy is needed for active transport to reabsorb glucose and ions (against a concentration gradient)'] }
+    { id: 'inv2_q1', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'What happened to the rate of diffusion when you doubled the distance and kept everything else normal?',
+      options: [o('It halved', 1, 'Correct – rate ∝ 1 ÷ distance.'), o('It doubled', 0, 'A longer distance slows diffusion.'), o('It did not change', 0, 'Check your table.'), o('It fell to zero', 0, 'Diffusion still happens, just more slowly.')] },
+    { id: 'inv2_calc', type: 'calc', ao: 'AO2', marks: 1, cmd: 'Calculate', prompt: 'In the model, rate ∝ surface area × concentration difference ÷ distance. A disease halves the surface area AND doubles the distance. Calculate the new rate as a fraction of normal (give a decimal).', answer: 0.25, abs: 0.005, unit: '× normal', solution: ['rate = 0.5 × 1 ÷ 2', '= 0.25 (a quarter of normal)'] },
+    { id: 'inv2_sav', type: 'calc', ao: 'AO2', marks: 1, cmd: 'Calculate', prompt: 'A cube-shaped cell model has sides of 4 cm. Calculate its surface area to volume ratio (give the answer as a number : 1).', answer: cubeSAV(4), abs: 0.01, unit: ': 1', solution: ['surface area = 6 × 4 × 4 = 96 cm²', 'volume = 4 × 4 × 4 = 64 cm³', 'ratio = 96 ÷ 64 = 1.5 : 1'] },
+    { id: 'inv2_q2', type: 'mcq', ao: 'AO2', marks: 1, prompt: 'People with emphysema are often breathless. Use your results to explain why.',
+      options: [o('Broken-down alveolar walls reduce the surface area, so less oxygen diffuses into the blood each minute', 1, 'Correct.'), o('Their alveoli are thinner, so diffusion is too fast', 0, 'Emphysema reduces the AREA.'), o('Their blood carries no oxygen', 0, 'It still carries some, but less is absorbed.'), o('Their lungs make carbon dioxide', 0, 'CO₂ is made by respiration in cells.')] },
+    { id: 'inv2_eval', type: 'short', ao: 'AO3', marks: 2, cmd: 'Explain', prompt: 'Explain why breathing (ventilation) and blood flow are BOTH needed to keep the rate of diffusion high in the lungs. (2 marks)',
+      points: ['Breathing brings fresh air with a high oxygen concentration into the alveoli / removes carbon dioxide', 'Blood flow carries oxygenated blood away and brings deoxygenated blood', 'Together these keep a steep concentration gradient'] }
   ],
-  conclusion: 'Write a conclusion: how is glucose reabsorbed, and what is the evidence from your results?',
-  limits: ['In the model, glucose only appears in urine once energy falls below about 30 %: the tubule normally has spare capacity.', 'A real respiration poison would harm many other processes too.', 'Values are rounded typical values for a model kidney.']
+  conclusion: 'Write a conclusion: how do surface area, distance and concentration difference affect the rate of diffusion? Use numbers from your results.',
+  limits: ['The model uses a simplified rule (rate ∝ area × difference ÷ distance) in relative units; real rates also depend on the gas, temperature and blood flow.', 'Factors are changed one at a time; in real disease several change together.', 'At rest, real blood is fully loaded with O₂ well before it leaves the capillary, so a small fall in diffusion rate may cause no symptoms until exercise.']
 };
 
-// ------------------------------------------------------------------------------------------------ 3 · ADH (HT)
-const ADH_LEVELS = [0, 25, 50, 75, 100];
-export function inv3Data(seed = 7) {
-  const rnd = seeded(seed), rows = [];
-  ADH_LEVELS.forEach((a, i) => {
-    const k = kidneyMinute({ adh: a / 100 });
-    const reps = [0, 1, 2].map(j => r(k.urineVolume * (1 + (rnd() - 0.5) * 0.08), 2));
-    if (i === 2) reps[1] = r(k.urineVolume * 1.9, 2); // one anomalous repeat (e.g. a timing error)
-    rows.push({ adh: a, reps, true: k.urineVolume, conc: k.urineOsm });
+// ------------------------------------------------------------------------------------------------ 3 · the effect of exercise
+export const EX_LEVELS = ['rest', 'light', 'moderate', 'vigorous'];
+const EX_NAMES = { rest: 'Rest', light: 'Light', moderate: 'Moderate', vigorous: 'Vigorous' };
+/** three repeat readings of heart rate and breathing rate at each level; one deliberate anomaly (light exercise, repeat 2) */
+export function inv3Data(seed = 11) {
+  const rnd = seeded(seed);
+  return EX_LEVELS.map(id => {
+    const L = labReading(id);
+    const hr = [0, 1, 2].map(() => Math.round(L.hr * (1 + (rnd() - 0.5) * 0.06)));
+    const br = [0, 1, 2].map(() => Math.round(L.br * (1 + (rnd() - 0.5) * 0.1)));
+    if (id === 'light') hr[1] = Math.round(L.hr * 1.45); // e.g. the pulse was counted for too long
+    return { id, hr, br, tv: r(L.tv, 1), trueHr: L.hr };
   });
-  return rows;
 }
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 const INV3 = {
-  id: 'adh', aim: 'Higher Tier: to find out how the level of ADH in the blood affects the volume of urine produced.',
-  vars: { iv: 'ADH level (% of maximum)', dv: 'Volume of urine produced (cm³ per minute)', cv: 'Water intake, filtration rate, temperature, the person' },
-  predict: 'Predict: how will the volume of urine change as the ADH level increases? Explain your prediction.',
-  method: ['For each ADH level, select “Measure” to collect urine three times (each repeat includes realistic measurement variation).', 'Look for any anomalous result.', 'Calculate the mean for each ADH level, leaving out anomalies.', 'Plot mean urine volume against ADH level.'],
-  need: (inv) => (inv.measured || []).length >= 5,
-  needText: 'Measure all five ADH levels.',
+  id: 'exercise', aim: 'To find out how the intensity of exercise affects heart rate and breathing rate.',
+  vars: { iv: 'Intensity of exercise (rest, light, moderate, vigorous)', dv: 'Heart rate (beats per minute) and breathing rate (breaths per minute)', cv: 'The same (fictional) person; 5 minutes at each intensity before measuring; same type of exercise; same room temperature' },
+  predict: 'Predict: how will heart rate and breathing rate change as the exercise gets harder? Explain why.',
+  method: ['For each intensity, select “Measure” to take three repeat readings after 5 minutes of exercise.', 'Check the repeats and mark any anomalous result.', 'Calculate the mean for each intensity, leaving out anomalies.', 'Plot the means on a bar chart.'],
+  need: (inv) => (inv.measured || []).length >= 4,
+  needText: 'Measure all four intensities.',
   model(app, inv, save) {
-    const data = inv3Data(app.store.data.created ? [...app.store.data.created].reduce((a, c) => a + c.charCodeAt(0), 0) : 7);
+    const data = inv3Data();
     const box = h('div', {});
     const draw = () => {
-      const m = new Set(inv.measured || []);
+      const m = new Set(inv.measured || []), an = inv.anom || {};
       box.innerHTML = '';
-      const tbl = h('table', { class: 'data small' }, h('caption', {}, 'Volume of urine / cm³ per minute (virtual results)'),
-        h('thead', {}, h('tr', {}, ...['ADH level / %', 'Repeat 1', 'Repeat 2', 'Repeat 3', 'Mean (without anomalies)', ''].map(x => h('th', { scope: 'col' }, x)))),
-        h('tbody', {}, data.map(row => {
-          const shown = m.has(row.adh), anomalies = (inv.anom || {})[row.adh] || [];
-          const used = row.reps.filter((_, j) => !anomalies.includes(j)), mean = used.length ? r(used.reduce((a, b) => a + b, 0) / used.length, 2) : null;
-          return h('tr', {}, h('th', { scope: 'row' }, row.adh),
-            ...row.reps.map((v, j) => h('td', {}, shown ? h('button', { class: `chip-btn ${anomalies.includes(j) ? 'anom' : ''}`, title: 'Select to mark or unmark as anomalous', 'aria-pressed': String(anomalies.includes(j)), onclick: () => { const a = { ...(inv.anom || {}) }; const l = new Set(a[row.adh] || []); l.has(j) ? l.delete(j) : l.add(j); a[row.adh] = [...l]; save({ anom: a }); draw(); } }, v.toFixed(2)) : '–')),
-            h('td', {}, shown && mean != null ? mean.toFixed(2) : '–'),
-            h('td', {}, shown ? '' : h('button', { class: 'btn small primary', onclick: () => { save({ measured: [...m, row.adh] }); draw(); } }, 'Measure')));
-        })));
-      box.append(tbl, h('p', { class: 'small muted' }, 'Select a value to mark it as anomalous; it is then left out of the mean.'));
-      const means = data.filter(row => m.has(row.adh)).map(row => { const an = (inv.anom || {})[row.adh] || []; const used = row.reps.filter((_, j) => !an.includes(j)); return [row.adh, used.reduce((a, b) => a + b, 0) / used.length]; });
-      if (means.length > 1) box.append(h('div', { html: lineChartSVG({ title: 'Mean urine volume against ADH level', series: [{ name: 'Mean urine volume', ...LINE2[0], points: means }], xMax: 100, xStep: 25, xLabel: 'ADH level / % of maximum', yLabel: 'Urine / cm³ per min', yMin: 0, yMax: 16, yStep: 4 }) }));
+      const cell = (row, j) => {
+        const k = `${row.id}:${j}`, marked = !!an[k];
+        return h('td', {}, m.has(row.id) ? h('button', { class: `chip-btn ${marked ? 'anom' : ''}`, title: 'Select to mark or unmark as anomalous', 'aria-pressed': String(marked), 'aria-label': `${EX_NAMES[row.id]} heart rate repeat ${j + 1}: ${row.hr[j]}${marked ? ', marked anomalous' : ''}`, onclick: () => { save({ anom: { ...an, [k]: !marked } }); draw(); } }, String(row.hr[j])) : '–');
+      };
+      const hrMean = (row) => { const used = row.hr.filter((_, j) => !an[`${row.id}:${j}`]); return used.length ? mean(used) : null; };
+      box.append(h('table', { class: 'data small' }, h('caption', {}, 'Heart rate / beats per minute (virtual results) and breathing rate'),
+        h('thead', {}, h('tr', {}, ...['Intensity', 'HR repeat 1', 'HR repeat 2', 'HR repeat 3', 'Mean HR', 'Mean breathing rate / per min', ''].map(x => h('th', { scope: 'col' }, x)))),
+        h('tbody', {}, data.map(row => h('tr', {}, h('th', { scope: 'row' }, EX_NAMES[row.id]), cell(row, 0), cell(row, 1), cell(row, 2),
+          h('td', {}, m.has(row.id) && hrMean(row) != null ? hrMean(row).toFixed(0) : '–'),
+          h('td', {}, m.has(row.id) ? mean(row.br).toFixed(0) : '–'),
+          h('td', {}, m.has(row.id) ? '' : h('button', { class: 'btn small primary', onclick: () => { save({ measured: [...m, row.id] }); draw(); } }, 'Measure')))))),
+        h('p', { class: 'small muted' }, 'Select a heart-rate value to mark it as anomalous; it is then left out of the mean.'));
+      const shown = data.filter(row => m.has(row.id));
+      if (shown.length) box.append(h('div', { html: barChartSVG({ title: 'Mean heart rate and breathing rate at each intensity', groups: shown.map(row => ({ label: EX_NAMES[row.id], values: [r(hrMean(row) || 0, 0), r(mean(row.br), 0)] })), series: [{ name: 'Heart rate / beats per min', colour: '#e5484d' }, { name: 'Breathing rate / breaths per min', colour: '#338ced' }], yMax: 200, yStep: 40, yLabel: 'Rate per minute' }) }));
     };
     draw();
     return box;
   },
   qs: [
-    { id: 'inv3_volume', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'Describe the relationship shown by your graph.',
-      options: [o('As the ADH level increases, the volume of urine decreases', 1, 'Correct.'), o('As the ADH level increases, the volume of urine increases', 0, 'Look again at your means.'), o('ADH has no effect', 0, 'The volume changes a lot.'), o('Urine volume is directly proportional to ADH', 0, 'It decreases, and the line is not straight.')] },
-    { id: 'inv3_anom', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'Which result is anomalous, and what should you do with it?',
-      options: [o('The second repeat at 50 % ADH – it is much larger than the others; leave it out of the mean', 1, 'Correct – then check whether it can be repeated.'), o('All the results at 0 % ADH – they are the largest', 0, 'They are large but consistent with each other.'), o('None: always include every result', 0, 'An anomaly that does not fit the pattern should be left out of the mean.'), o('The first repeat at 100 % ADH', 0, 'It is close to the other repeats.')] },
-    { id: 'inv3_q1', type: 'short', ao: 'AO2', marks: 3, cmd: 'Explain', prompt: 'Higher Tier: explain why the volume of urine falls when the ADH level rises. (3 marks)',
-      points: ['ADH makes the kidney tubules / collecting ducts more permeable to water', 'So more water is reabsorbed back into the blood (by osmosis)', 'So less water is left in the tubule – a smaller volume of more concentrated urine'] }
+    { id: 'inv3_q1', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'Describe the pattern in your results.',
+      options: [o('As exercise intensity increases, both heart rate and breathing rate increase', 1, 'Correct.'), o('Heart rate increases but breathing rate stays the same', 0, 'Look at the breathing-rate column.'), o('Both rates decrease with harder exercise', 0, 'They increase.'), o('Only vigorous exercise changes the rates', 0, 'Light exercise already increases them.')] },
+    { id: 'inv3_anom', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'Which heart-rate result is anomalous, and what should you do with it?',
+      options: [o('Repeat 2 for light exercise – it is much higher than the other two; leave it out of the mean', 1, 'Correct – then repeat the measurement if you can.'), o('All the vigorous results – they are the highest', 0, 'High, but they agree with each other.'), o('None: always include every result', 0, 'A result that does not fit the pattern of its repeats should be left out of the mean.'), o('Repeat 1 at rest', 0, 'It agrees with the other rest values.')] },
+    { id: 'inv3_calc', type: 'calc', ao: 'AO2', marks: 1, cmd: 'Calculate', prompt: 'During vigorous exercise, a person takes 40 breaths per minute and each breath has a volume of 2.4 dm³. Calculate the volume of air breathed in per minute.', answer: 96, abs: 0.05, unit: 'dm³ per minute', solution: ['volume per minute = breaths per minute × volume of each breath', '= 40 × 2.4 = 96 dm³ per minute'] },
+    { id: 'inv3_q2', type: 'short', ao: 'AO2', marks: 3, cmd: 'Explain', prompt: 'Explain why heart rate and breathing rate both increase during exercise. (3 marks)',
+      points: ['Muscles contract more, so they need more energy', 'So the rate of (aerobic) respiration in muscle cells increases', 'More oxygen and glucose must be delivered / more carbon dioxide removed', 'Faster breathing (and deeper breaths) takes in more oxygen and removes more carbon dioxide; a faster heart rate increases blood flow to the muscles'] }
   ],
   conclusion: 'Write a conclusion that uses your mean values.',
-  limits: ['Virtual results: measurement variation and the anomaly are simulated.', 'ADH levels are relative (% of maximum), not real concentrations.', 'In a real person, other factors (drinking, sweating) would also change.']
+  limits: ['Virtual results from one fictional person; the measurement variation and the anomaly are simulated.', 'Real people differ (fitness, age, size), so a real class would need many participants.', 'Readings are taken after 5 minutes; rates are still changing at the start of exercise.', 'The model links heart rate and breathing to oxygen demand only; in real life emotions and temperature also change them.']
 };
 
-// ------------------------------------------------------------------------------------------------ 4 · dialysis membrane
+// ------------------------------------------------------------------------------------------------ 4 · yeast fermentation
 const INV4 = {
-  id: 'dialysis', aim: 'To find out how the composition of the dialysis fluid, and supplying fresh fluid, affect what is removed from the blood.',
-  vars: { iv: 'Composition of the dialysis fluid; fresh fluid supplied or recirculated', dv: 'Blood urea, glucose and sodium after 4 hours; urea reduction ratio (%)', cv: 'Blood flow rate (300 cm³/min), fluid flow rate (500 cm³/min), membrane area, session length (4 hours)' },
-  predict: 'Predict: which dialysis fluid will remove the most urea without removing glucose or useful ions?',
-  method: ['Choose a dialysis fluid and whether fresh fluid is supplied.', 'Select “Run a 4-hour session”.', 'Run all four fluids with fresh fluid, and the correct fluid without fresh fluid.', 'Compare the urea reduction ratios.'],
-  need: (inv) => Object.keys(inv.runs || {}).length >= 5,
-  needText: 'Run at least five sessions (all four fluids, plus one without fresh fluid).',
+  id: 'yeast', aim: 'To find out how temperature affects the rate of anaerobic respiration (fermentation) in yeast.',
+  vars: { iv: 'Temperature of the water bath (°C)', dv: 'Volume of carbon dioxide collected in a gas syringe in 10 minutes (cm³)', cv: 'Volume and concentration of yeast suspension; glucose concentration (5 %); time (10 minutes); no oxygen available (layer of oil)' },
+  predict: 'Predict: how will the volume of carbon dioxide change as the temperature increases from 10 °C to 50 °C? Explain using what you know about enzymes.',
+  method: ['Set the water-bath temperature and leave the tube for 5 minutes to reach that temperature.', 'Select “Record” to collect carbon dioxide in the gas syringe for 10 minutes.', 'Record results for at least FIVE temperatures between 5 and 50 °C.', 'Plot volume of CO₂ against temperature; find the optimum.', 'Optional: change the glucose concentration at a fixed temperature.'],
+  need: (inv) => sortedKeys(inv.rows).length >= 5,
+  needText: 'Record at least five temperatures (at 5 % glucose).',
   model(app, inv, save) {
-    let fluid = 'good', refresh = true;
-    const tbl = h('div', {}), graph = h('div', {}), note = h('p', { class: 'small', role: 'status' });
-    const show = (last) => {
-      const runs = inv.runs || {};
-      tbl.innerHTML = tableHTML(['Fluid', 'Fresh fluid?', 'Urea start → end / g per dm³', 'Urea reduction ratio / %', 'Glucose end / g per dm³', 'Sodium end / g per dm³'],
-        Object.entries(runs).map(([k, v]) => [DIALYSIS_FLUIDS[v.fluid].name, v.refresh ? 'yes' : 'no (recirculated)', `${PATIENT_START.urea} → ${v.urea}`, v.urr, v.glucose, v.na]), 'Your results (virtual)');
-      if (last) graph.innerHTML = lineChartSVG({ title: `Blood urea during the session: ${DIALYSIS_FLUIDS[last.fluid].name}${last.refresh ? '' : ', no fresh fluid'}`, series: [{ name: 'Urea', ...LINE2[0], points: last.hist.map(p => [p.t, p.urea]) }, { name: 'Glucose', ...LINE2[1], points: last.hist.map(p => [p.t, p.glucose]) }], xMax: 240, xStep: 60, xLabel: 'Time / minutes', yLabel: 'Concentration / g per dm³', yMin: 0, yMax: 2, yStep: 0.5 });
-      if (last) note.textContent = DIALYSIS_FLUIDS[last.fluid].note;
+    let T = 30, g = 5;
+    const out = h('p', { class: 'small', role: 'status', 'aria-live': 'polite' }), tbl = h('div', {}), graph = h('div', {}), pic = h('div', { class: 'inv-pic' });
+    const show = () => {
+      const v = yeastCO2(T, g);
+      out.textContent = `${T} °C, ${g} % glucose → ${r(v)} cm³ of carbon dioxide in 10 minutes (rate ${r(v / 10, 2)} cm³ per minute). ${T >= 45 ? 'At this temperature the enzymes in the yeast are being denatured.' : T <= 10 ? 'At low temperatures the enzymes work slowly (but are not denatured).' : ''}`;
+      const fill = Math.min(1, v / 40);
+      pic.innerHTML = `<svg viewBox="0 0 340 80" width="340" height="80" role="img" aria-label="Gas syringe holding ${r(v)} cm³ of carbon dioxide"><rect x="40" y="25" width="250" height="30" rx="4" fill="none" stroke="#9fb3c8" stroke-width="2"/><rect x="40" y="27" width="${250 * fill}" height="26" fill="#9fd7a8" opacity=".75"/><rect x="${40 + 250 * fill}" y="20" width="7" height="40" fill="#5a6b7d"/>${[0, 10, 20, 30, 40].map(k => `<line x1="${40 + k * 6.25}" y1="55" x2="${40 + k * 6.25}" y2="62" stroke="#9fb3c8"/><text x="${36 + k * 6.25}" y="74" font-size="10" fill="currentColor">${k}</text>`).join('')}<text x="40" y="16" font-size="12" fill="currentColor">Gas syringe / cm³</text></svg>`;
+      const rows = inv.rows || {}, gr = inv.grows || {};
+      tbl.innerHTML = tableHTML(['Temperature / °C', 'Volume of CO₂ in 10 min / cm³', 'Rate / cm³ per min'], sortedKeys(rows).map(k => [k, rows[k], r(rows[k] / 10, 2)]), 'Your results (5 % glucose)')
+        + (Object.keys(gr).length ? tableHTML(['Glucose / %', 'Volume of CO₂ in 10 min at 30 °C / cm³'], sortedKeys(gr).map(k => [k, gr[k]]), 'Extension: glucose concentration') : '');
+      const pts = sortedKeys(rows).map(k => [k, rows[k]]);
+      graph.innerHTML = pts.length > 1 ? lineChartSVG({ title: 'Volume of carbon dioxide against temperature', series: [{ name: 'CO₂ in 10 minutes', ...LINE2[0], points: pts }], xMin: 0, xMax: 50, xStep: 10, xLabel: 'Temperature / °C', yLabel: 'CO₂ / cm³', yMin: 0, yMax: 40, yStep: 10, markers: true }) : '';
     };
-    const fSel = h('select', { 'aria-label': 'Dialysis fluid' }, Object.entries(DIALYSIS_FLUIDS).map(([k, v]) => h('option', { value: k }, v.name)));
-    fSel.addEventListener('change', () => { fluid = fSel.value; });
-    const rf = h('input', { type: 'checkbox', checked: true }); rf.addEventListener('change', () => { refresh = rf.checked; });
-    const go = h('button', { class: 'btn primary small', onclick: () => {
-      const d = runDialysis({ fluid, refresh });
-      save({ runs: { ...(inv.runs || {}), [fluid + (refresh ? '' : '_r')]: { fluid, refresh, urea: r(d.end.urea, 2), urr: r(d.urr), glucose: r(d.end.glucose, 2), na: r(d.end.na, 2) } } });
-      show({ fluid, refresh, hist: d.hist });
-    } }, 'Run a 4-hour session');
-    show(null);
-    return h('div', {}, h('div', { class: 'row' }, fSel, h('label', { class: 'chk small' }, rf, 'Fresh fluid supplied continuously'), go), note, graph, tbl,
-      h('p', { class: 'small muted' }, 'Patient at the start: urea 1.8 g/dm³ (high), glucose 1.0, sodium 3.2 g/dm³. Blood cells and proteins cannot cross the membrane.'));
+    const rec = h('button', { class: 'btn primary small', onclick: () => {
+      if (g === 5) save({ rows: { ...(inv.rows || {}), [T]: r(yeastCO2(T, 5)) } });
+      else if (T === 30) save({ grows: { ...(inv.grows || {}), [g]: r(yeastCO2(30, g)) } });
+      else { toast('To test glucose, set the temperature to 30 °C (keep temperature as a control variable).', 'info', 4000); return; }
+      show();
+    } }, 'Record');
+    show();
+    return h('div', {}, slider('Water-bath temperature, °C', 5, 50, 5, T, ' °C', (x) => { T = x; show(); }), slider('Glucose concentration, %', 0, 10, 1, g, ' %', (x) => { g = x; show(); }), pic, rec, out,
+      h('p', { class: 'small muted' }, `Word equation: glucose → ethanol + carbon dioxide (${REACTIONS.ferment ? 'releases much less energy than aerobic respiration' : ''}).`), tbl, graph);
   },
   qs: [
-    { id: 'inv4_urr', type: 'calc', ao: 'AO2', marks: 2, cmd: 'Calculate', prompt: 'In one session blood urea fell from 1.80 g/dm³ to 0.47 g/dm³. Calculate the urea reduction ratio: (start − end) ÷ start × 100. Give your answer to the nearest whole number.', answer: 74, abs: 0.6, unit: '%',
-      solution: ['(1.80 − 0.47) ÷ 1.80 × 100', '= 1.33 ÷ 1.80 × 100 = 73.9 % ≈ 74 %'], alts: [{ value: 26, wrong: true, note: 'That is the percentage of urea LEFT. Subtract the end value from the start value first.' }] },
-    { id: 'inv4_q1', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'With the fluid that contained no glucose, the patient’s blood glucose fell. Explain why.',
-      options: [o('Glucose diffused from the blood into the fluid, down its concentration gradient', 1, 'Correct – so the fluid must contain glucose at the normal blood concentration.'), o('The machine destroyed the glucose', 0, 'It diffused out of the blood.'), o('Glucose was pumped out by active transport', 0, 'Dialysis works by diffusion.'), o('The membrane only lets glucose through', 0, 'Urea, water and ions cross too.')] },
-    { id: 'inv4_q2', type: 'short', ao: 'AO2', marks: 2, cmd: 'Explain', prompt: 'Without fresh fluid, much less urea was removed. Explain why fresh dialysis fluid is supplied continuously. (2 marks)',
-      points: ['Urea builds up in recirculated fluid, so the concentration gradient gets smaller', 'Fresh fluid (with no urea) keeps a steep concentration gradient, so urea keeps diffusing out of the blood'] }
+    { id: 'inv4_q1', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'Use your graph. What is the optimum temperature for fermentation in this yeast?',
+      options: [o('About 35 °C', 1, 'Correct – the most CO₂ was produced at about 35 °C.'), o('50 °C – the highest temperature', 0, 'Almost no CO₂ was made at 50 °C.'), o('10 °C', 0, 'The rate was low at 10 °C.'), o('There is no optimum', 0, 'The volume rises then falls.')] },
+    { id: 'inv4_q2', type: 'mcq', ao: 'AO2', marks: 1, prompt: 'Why was almost no carbon dioxide produced at 50 °C?',
+      options: [o('The enzymes controlling respiration were denatured – their active sites changed shape', 1, 'Correct.'), o('The yeast had used up all the glucose', 0, 'Glucose was the same at every temperature.'), o('The enzymes were killed', 0, 'Enzymes are not alive: they are denatured.'), o('Yeast respires aerobically at high temperatures', 0, 'No oxygen was available.')] },
+    { id: 'inv4_calc', type: 'calc', ao: 'AO2', marks: 1, cmd: 'Calculate', prompt: `At 30 °C, ${r(yeastCO2(30, 5))} cm³ of carbon dioxide was collected in 10 minutes. Calculate the mean rate of carbon dioxide production in cm³ per minute.`, answer: r(r(yeastCO2(30, 5)) / 10, 2), abs: 0.01, unit: 'cm³ per minute', solution: [`rate = volume ÷ time = ${r(yeastCO2(30, 5))} ÷ 10 = ${r(r(yeastCO2(30, 5)) / 10, 2)} cm³ per minute`] },
+    { id: 'inv4_q3', type: 'mcq', ao: 'AO1', marks: 1, prompt: 'Which are the products of anaerobic respiration in yeast?',
+      options: [o('Ethanol and carbon dioxide', 1, 'Correct.'), o('Lactic acid only', 0, 'That is anaerobic respiration in muscle.'), o('Carbon dioxide and water', 0, 'Those are the products of aerobic respiration.'), o('Ethanol and oxygen', 0, 'Oxygen is not produced.')] },
+    { id: 'inv4_eval', type: 'short', ao: 'AO3', marks: 2, cmd: 'Suggest', prompt: 'Suggest TWO improvements to make a real version of this investigation more accurate or repeatable. (2 marks)',
+      points: ['Repeat each temperature (at least three times) and calculate a mean', 'Leave the yeast to reach the water-bath temperature before starting the timer / use a thermostatically controlled water bath', 'Use a gas syringe rather than counting bubbles (bubbles vary in size)', 'Cover the mixture with oil so that no oxygen reaches it (anaerobic conditions)'] }
   ],
-  conclusion: 'Write a conclusion: which fluid is best, and why must its composition be controlled?',
-  limits: ['Simplified model of one session; real treatment also removes excess water by pressure (ultrafiltration).', 'Clearance values are typical, rounded values.', 'Not medical advice.']
+  conclusion: 'Write a conclusion: how does temperature affect the rate of fermentation, and why?',
+  limits: ['Values are model means with no measurement variation; a real gas syringe would show scatter between repeats.', 'The model has one fixed optimum (about 35 °C); different yeast strains differ.', 'Real yeast may still have some oxygen at the start, and some CO₂ dissolves in the liquid.', 'The model ignores the time the yeast needs to warm up or cool down.']
 };
 
-// ------------------------------------------------------------------------------------------------ 5 · interpreting renal data
-export const VOLUNTEERS = [
-  { id: 'P', name: 'Volunteer P', note: 'Drank 2 dm³ of water in the hour before the test', vol: 900, urea: 4, glucose: 'none', protein: 'none' },
-  { id: 'Q', name: 'Volunteer Q', note: 'Normal day', vol: 300, urea: 16, glucose: 'none', protein: 'none' },
-  { id: 'R', name: 'Volunteer R', note: 'Very high blood glucose', vol: 400, urea: 15, glucose: 'present', protein: 'none' },
-  { id: 'S', name: 'Volunteer S', note: 'Ran a long race on a hot day', vol: 120, urea: 30, glucose: 'none', protein: 'none' },
-  { id: 'T', name: 'Volunteer T', note: 'Has a damaged kidney filter', vol: 320, urea: 14, glucose: 'none', protein: 'present' }
-];
+// ------------------------------------------------------------------------------------------------ 5 · oxygen debt and recovery
+export const DEBT_LEVELS = { light: 0.3, moderate: 0.55, vigorous: 0.85 };
+export function debtRun(id) {
+  const s = simulateSession([{ w: 0, min: 2 }, { w: DEBT_LEVELS[id], min: 6 }, { w: 0, min: 24 }]);
+  const d = oxygenDebt(s);
+  return { s, debt: d, peakLac: Math.max(...s.map(x => x.lactate)), recovery: recoveryTime(s) };
+}
 const INV5 = {
-  id: 'data', aim: 'To interpret urine test results from five fictional volunteers and link them to kidney function.',
-  vars: { iv: 'The volunteer (and their situation)', dv: 'Urine volume collected in 4 hours (cm³); urea concentration (g/dm³); glucose and protein tests', cv: 'Same 4-hour collection period and the same tests for everyone' },
-  predict: 'Predict: whose urine will be the most concentrated, and why?',
-  method: ['Study the table and the bar chart.', 'Use the “Show” buttons to reveal each volunteer’s situation only after you have made your own suggestion.', 'Answer the analysis questions.'],
-  need: (inv) => (inv.revealed || []).length >= 5,
-  needText: 'Reveal all five volunteers’ situations.',
+  id: 'debt', aim: 'To find out how the intensity of exercise affects the oxygen debt, the lactic acid in the blood and the recovery time.',
+  vars: { iv: 'Intensity of a 6-minute exercise session (light, moderate, vigorous)', dv: 'Oxygen debt (extra oxygen taken in during recovery, dm³); highest lactic acid concentration; recovery time of heart rate', cv: 'The same fictional person; 2 minutes of rest before; 6 minutes of exercise; 24 minutes of recovery' },
+  predict: 'Predict: after which session will the oxygen debt be largest? Explain why.',
+  method: ['Choose an intensity and select “Run session”.', 'Study the graphs of oxygen uptake and lactic acid against time.', 'Record the oxygen debt, the highest lactic acid concentration and the recovery time.', 'Run all three intensities and compare.'],
+  need: (inv) => (inv.runs || []).length >= 3,
+  needText: 'Run all three sessions.',
+  model(app, inv, save) {
+    let sel = 'vigorous';
+    const box = h('div', {}), tbl = h('div', {});
+    const drawTable = () => {
+      const runs = inv.runs || [];
+      tbl.innerHTML = tableHTML(['Session', 'Oxygen debt / dm³', 'Highest lactic acid / mmol per dm³', 'Heart-rate recovery time / min'], Object.keys(DEBT_LEVELS).filter(k => runs.includes(k)).map(k => { const R = debtRun(k); return [k, r(R.debt.total, 1), r(R.peakLac, 1), R.recovery == null ? '> 24' : r(R.recovery, 1)]; }), 'Your results');
+    };
+    const draw = () => {
+      const R = debtRun(sel), rest = steady(0).vo2;
+      box.innerHTML = '';
+      box.append(h('div', { html: lineChartSVG({ title: `Oxygen uptake: ${sel} session (exercise from 2 to 8 minutes)`, series: [{ name: 'Oxygen uptake / dm³ per min', ...LINE2[0], points: R.s.filter((_, i) => i % 2 === 0).map(x => [x.t, r(x.vo2, 2)]) }, { name: 'Resting uptake', ...LINE2[1], points: [[0, rest], [32, rest]] }], xMin: 0, xMax: 32, xStep: 4, yMin: 0, yMax: 3, yStep: 0.5, yLabel: 'O₂ uptake / dm³ per min', band: { x0: 2, x1: 8, label: 'exercise' } }) }),
+        h('div', { html: lineChartSVG({ title: 'Lactic acid in the blood', series: [{ name: 'Lactic acid / mmol per dm³', colour: '#e76624', dash: '', points: R.s.filter((_, i) => i % 2 === 0).map(x => [x.t, r(x.lactate, 2)]) }], xMin: 0, xMax: 32, xStep: 4, yMin: 0, yMax: 5, yStep: 1, yLabel: 'Lactic acid / mmol per dm³', band: { x0: 2, x1: 8, label: 'exercise' } }) }),
+        h('p', { class: 'small' }, `Oxygen debt (area between the uptake curve and the resting line after exercise): ${r(R.debt.total, 1)} dm³ of O₂. Highest lactic acid: ${r(R.peakLac, 1)} mmol/dm³.`));
+    };
+    const pick = h('select', { 'aria-label': 'Exercise intensity for the session', onchange: (e) => { sel = e.target.value; draw(); } }, Object.keys(DEBT_LEVELS).map(k => h('option', { value: k, selected: k === sel }, `${k[0].toUpperCase()}${k.slice(1)} exercise`)));
+    const run = h('button', { class: 'btn primary small', onclick: () => { save({ runs: [...new Set([...(inv.runs || []), sel])] }); draw(); drawTable(); } }, 'Run session');
+    draw(); drawTable();
+    return h('div', {}, h('div', { class: 'ec-row' }, pick, run), box, tbl);
+  },
+  qs: [
+    { id: 'inv5_q1', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'How did the intensity of exercise affect the oxygen debt?',
+      options: [o('The more intense the exercise, the larger the oxygen debt', 1, 'Correct – vigorous exercise built up the most lactic acid.'), o('Intensity had no effect', 0, 'Compare the three values.'), o('Light exercise gave the largest debt', 0, 'Check your table.'), o('Only vigorous exercise caused any debt', 0, 'Even light exercise causes a small debt at the start.')] },
+    { id: 'inv5_q2', type: 'mcq', ao: 'AO1', marks: 1, prompt: 'What is the oxygen debt?',
+      options: [o('The amount of extra oxygen the body needs after exercise to react with the accumulated lactic acid and remove it from cells', 1, 'Correct (AQA definition).'), o('The oxygen the lungs could not breathe in because they were full', 0, 'No.'), o('Oxygen that the muscles give back after exercise', 0, 'Muscles store very little oxygen.'), o('Carbon dioxide that is waiting to be breathed out', 0, 'It is about oxygen.')] },
+    { id: 'inv5_calc', type: 'calc', ao: 'AO2', marks: 1, cmd: 'Calculate', prompt: 'After a run, a person’s extra oxygen uptake above resting was 0.9, 0.6, 0.3 and 0.1 dm³ in four consecutive minutes, then zero. Calculate the oxygen debt.', answer: 1.9, abs: 0.01, unit: 'dm³', solution: ['oxygen debt = total extra oxygen during recovery', '0.9 + 0.6 + 0.3 + 0.1 = 1.9 dm³'] },
+    { id: 'inv5_ht', type: 'short', ao: 'AO1', marks: 2, cmd: 'Describe', prompt: 'Higher Tier: describe how the lactic acid is removed after exercise. (2 marks)',
+      points: ['Blood flowing through the muscles transports the lactic acid to the liver', 'In the liver it is converted back into glucose'] },
+    { id: 'inv5_liver', type: 'mcq', ao: 'AO2', marks: 1, prompt: 'Higher Tier: why do heart rate and breathing rate stay high for some minutes after exercise has stopped?',
+      options: [o('Extra oxygen is still needed, and blood still has to carry lactic acid to the liver', 1, 'Correct – this is repaying the oxygen debt.'), o('The muscles are still contracting hard', 0, 'Exercise has stopped.'), o('The lungs are full of lactic acid', 0, 'Lactic acid is in the muscles and blood.'), o('The heart is tired', 0, 'Fatigue does not raise heart rate.')] },
+    { id: 'inv5_eval', type: 'short', ao: 'AO3', marks: 2, cmd: 'Evaluate', prompt: 'Give TWO limitations of using this model to draw conclusions about real people. (2 marks)',
+      points: ['Only one (fictional) person: fitness, age and body size affect the results', 'No repeats / no measurement variation', 'In reality the extra oxygen after exercise is used for more than removing lactic acid (e.g. restoring stores, cooling)', 'Lactic acid is measured in mmol per dm³ of blood, not inside the muscle cells'] }
+  ],
+  conclusion: 'Write a conclusion: how does the intensity of exercise affect the oxygen debt and recovery? Explain using anaerobic respiration.',
+  limits: ['A simplified model of one fictional person; values are typical, not measured.', 'At GCSE the oxygen debt is linked to removing lactic acid; in reality the extra oxygen after exercise also restores oxygen stores in blood and muscle, replaces energy stores and supports a raised body temperature (Beyond GCSE).', 'Real lactate is continually made and removed even at rest; the model only tracks the net amount.', 'Heart rate and breathing respond more smoothly in the model than in a real person.']
+};
+
+// ------------------------------------------------------------------------------------------------ 6 · lung volumes (spirometer)
+const SPIRO_STEPS = [
+  { id: 'tidal', label: 'Breathe normally (3 breaths)', desc: 'tidal breathing' },
+  { id: 'deepin', label: 'Breathe in as deeply as possible', desc: 'maximum inhalation' },
+  { id: 'deepout', label: 'Breathe out as far as possible', desc: 'maximum exhalation' }
+];
+/** volume of air in the lungs (dm³) along the spirometer trace, as [t (s), V] points, for the steps done so far */
+export function spiroTrace(done) {
+  const { TV, IRV, ERV, RV } = LUNG_VOLUMES, base = RV + ERV; // resting end-expiratory volume (FRC) = 2.4
+  const pts = []; let t = 0;
+  const push = (v) => { pts.push([r(t, 2), r(v, 3)]); };
+  push(base);
+  if (done.includes('tidal')) for (let b = 0; b < 3; b++) for (let i = 1; i <= 10; i++) { t += 0.5; push(base + TV * Math.sin(Math.PI * i / 10)); }
+  if (done.includes('deepin')) { for (let i = 1; i <= 8; i++) { t += 0.5; push(base + (TV + IRV) * Math.sin(Math.PI / 2 * i / 8)); } for (let i = 1; i <= 8; i++) { t += 0.5; push(base + (TV + IRV) * Math.cos(Math.PI / 2 * i / 8)); } }
+  if (done.includes('deepout')) { for (let i = 1; i <= 8; i++) { t += 0.5; push(base - ERV * Math.sin(Math.PI / 2 * i / 8)); } for (let i = 1; i <= 8; i++) { t += 0.5; push(base - ERV * Math.cos(Math.PI / 2 * i / 8)); } }
+  return pts;
+}
+const INV6 = {
+  id: 'volumes', aim: 'To use a spirometer trace to measure tidal volume and vital capacity, and to calculate the volume of air breathed per minute.',
+  vars: { iv: 'Type of breath (normal, deepest breath in, deepest breath out)', dv: 'Volume of air in the lungs (dm³) shown on the trace', cv: 'The same fictional person, sitting at rest; nose clip; same spirometer' },
+  predict: 'Predict: how many times bigger than a normal breath do you think your deepest possible breath is?',
+  method: ['Select each breathing instruction in turn to build the trace.', 'Use the grid to read the tidal volume (the height of one normal breath).', 'Read the vital capacity (from the deepest breath out to the deepest breath in).', 'Count the normal breaths per minute and calculate the volume breathed per minute.'],
+  need: (inv) => SPIRO_STEPS.every(s => (inv.steps || []).includes(s.id)),
+  needText: 'Record all three types of breath.',
   model(app, inv, save) {
     const box = h('div', {});
     const draw = () => {
-      const rev = new Set(inv.revealed || []);
+      const done = inv.steps || [];
       box.innerHTML = '';
-      box.append(h('div', { html: barChartSVG({ groups: VOLUNTEERS.map(v => ({ label: v.id, values: [v.vol] })), series: [{ name: 'Urine volume in 4 hours / cm³', colour: '#338ced' }], yMax: 1000, yStep: 200, yLabel: 'Urine volume / cm³', title: 'Urine collected in 4 hours (fictional data)' }) }),
-        h('table', { class: 'data small' }, h('thead', {}, h('tr', {}, ...['Volunteer', 'Volume / cm³', 'Urea / g per dm³', 'Glucose', 'Protein', 'Situation'].map(x => h('th', { scope: 'col' }, x)))),
-          h('tbody', {}, VOLUNTEERS.map(v => h('tr', {}, h('th', { scope: 'row' }, v.id), h('td', {}, v.vol), h('td', {}, v.urea), h('td', {}, v.glucose), h('td', {}, v.protein),
-            h('td', {}, rev.has(v.id) ? v.note : h('button', { class: 'btn small', onclick: () => { save({ revealed: [...rev, v.id] }); draw(); } }, 'Show')))))));
+      const pts = spiroTrace(done), xMax = Math.max(16, Math.ceil(pts[pts.length - 1][0] / 4) * 4);
+      box.append(h('div', { class: 'ec-row' }, SPIRO_STEPS.map(s => h('button', { class: `btn small ${done.includes(s.id) ? '' : 'primary'}`, disabled: done.includes(s.id), onclick: () => { save({ steps: [...done, s.id] }); draw(); } }, done.includes(s.id) ? `${s.label} ✓` : s.label))),
+        h('div', { html: lineChartSVG({ title: 'Spirometer trace (volume of air in the lungs)', series: [{ name: 'Lung volume / dm³', ...LINE2[0], points: pts }], xMin: 0, xMax, xStep: 4, xLabel: 'Time / s', yMin: 0, yMax: 6.5, yStep: 0.5, yLabel: 'Volume in lungs / dm³', band: [0, LUNG_VOLUMES.RV, 'residual volume (never breathed out)'] }) }),
+        h('p', { class: 'small muted' }, `At rest this person takes ${12} breaths per minute. The bottom ${LUNG_VOLUMES.RV} dm³ (residual volume) always stays in the lungs and cannot be measured with a spirometer.`));
     };
     draw();
     return box;
   },
   qs: [
-    { id: 'inv5_q1', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'Protein is found in volunteer T’s urine. What does this suggest?',
-      options: [o('The filter in the kidney is damaged, so large protein molecules are getting through', 1, 'Correct – proteins are normally too large to be filtered.'), o('T ate a high-protein meal', 0, 'Extra protein is broken down and its nitrogen leaves as urea, not as protein in urine.'), o('T is dehydrated', 0, 'Dehydration concentrates urine but does not let protein through.'), o('Protein is always in urine', 0, 'Healthy urine contains no protein.')] },
-    { id: 'inv5_calc', type: 'calc', ao: 'AO2', marks: 1, cmd: 'Calculate', prompt: 'Calculate the mean urine volume of volunteers Q, R and T.', answer: 340, abs: 0.6, unit: 'cm³', solution: ['(300 + 400 + 320) ÷ 3 = 1020 ÷ 3 = 340 cm³'] },
-    { id: 'inv5_adh', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'Higher Tier: which volunteer is most likely to have the HIGHEST level of ADH in their blood?',
-      options: [o('S – the smallest volume of the most concentrated urine', 1, 'Correct – S lost water in sweat, so more ADH was released and more water reabsorbed.'), o('P – the largest volume', 0, 'P has the LOWEST ADH: a large volume of dilute urine.'), o('R – glucose is present', 0, 'Glucose in urine is due to the high blood glucose, not ADH.'), o('T – protein is present', 0, 'Protein is due to a damaged filter.')] },
-    { id: 'inv5_q2', type: 'short', ao: 'AO3', marks: 2, cmd: 'Suggest', prompt: 'Suggest ONE way this investigation could be improved to give more valid conclusions. (2 marks)',
-      points: ['Use more volunteers / repeat on several days', 'Control other variables, e.g. the same food, water intake and activity before the test / measure body mass', 'So that the differences are due to the factor being studied (and results are repeatable)'] }
+    { id: 'inv6_tv', type: 'calc', ao: 'AO2', marks: 1, cmd: 'Use the trace', prompt: 'Use the trace: what is the tidal volume (the volume of one normal breath)?', answer: LUNG_VOLUMES.TV, abs: 0.06, unit: 'dm³', solution: ['Each normal breath rises from 2.4 to 2.9 dm³', 'tidal volume = 2.9 − 2.4 = 0.5 dm³'] },
+    { id: 'inv6_vc', type: 'calc', ao: 'AO2', marks: 1, cmd: 'Use the trace', prompt: 'Use the trace: what is the vital capacity (from the deepest breath out to the deepest breath in)?', answer: VC, abs: 0.11, unit: 'dm³', solution: [`highest point = ${r(LUNG_VOLUMES.RV + LUNG_VOLUMES.ERV + LUNG_VOLUMES.TV + LUNG_VOLUMES.IRV, 1)} dm³; lowest point = ${LUNG_VOLUMES.RV} dm³`, `vital capacity = ${r(TLC, 1)} − ${LUNG_VOLUMES.RV} = ${VC} dm³`] },
+    { id: 'inv6_mv', type: 'calc', ao: 'AO2', marks: 1, cmd: 'Calculate', prompt: 'This person takes 12 breaths per minute at rest. Calculate the volume of air they breathe in per minute.', answer: 6, abs: 0.05, unit: 'dm³ per minute', solution: ['12 breaths × 0.5 dm³ = 6 dm³ per minute'] },
+    { id: 'inv6_q1', type: 'mcq', ao: 'AO2', marks: 1, prompt: 'During exercise, which change lets the person take in more air per minute?',
+      options: [o('Both a faster breathing rate and a larger volume per breath (using some of the spare capacity above a normal breath)', 1, 'Correct.'), o('Only the breathing rate increases; the volume of each breath stays the same', 0, 'Breaths also get deeper.'), o('The vital capacity increases during each exercise session', 0, 'Vital capacity is a fixed maximum for that person.'), o('The residual volume is breathed out', 0, 'It always stays in the lungs.')] },
+    { id: 'inv6_rv', type: 'mcq', ao: 'AO3', marks: 1, prompt: 'Beyond GCSE: why can a spirometer not measure the residual volume?',
+      options: [o('Residual volume is the air that stays in the lungs even after the deepest breath out, so it never passes through the spirometer', 1, 'Correct – it is measured by other methods.'), o('It is too small to measure', 0, 'It is about 1.2 dm³.'), o('It is made of carbon dioxide', 0, 'It is ordinary alveolar air.'), o('It only exists during exercise', 0, 'It is always there.')] },
+    { id: 'inv6_eval', type: 'short', ao: 'AO3', marks: 2, cmd: 'Evaluate', prompt: 'A student says: “Tall people have a bigger vital capacity.” Describe how you could test this fairly. (2 marks)',
+      points: ['Measure the height and vital capacity of many people (a large sample)', 'Repeat each vital-capacity measurement and use the mean / the best of three', 'Control other variables, e.g. similar age, same sex or same fitness, none with a lung condition', 'Plot a scatter graph to look for a correlation'] }
   ],
-  conclusion: 'Write a conclusion: what do urine tests tell us about how the kidneys are working?',
-  limits: ['Fictional data designed for teaching; values are rounded.', 'Only one sample per volunteer.', 'Many other factors (diet, activity, body mass) were not controlled.']
+  conclusion: 'Write a conclusion: how much of the lungs’ capacity is used in a normal breath, and how is the spare capacity useful in exercise?',
+  limits: ['A smooth, idealised trace from one fictional adult; a real trace is irregular and drifts as oxygen is used up from a real spirometer.', 'Lung volumes vary with height, age, sex and fitness.', 'Residual volume cannot be measured with a spirometer (Beyond GCSE).']
 };
 
-export const INVS = { filter: INV1, reabs: INV2, adh: INV3, dialysis: INV4, data: INV5 };
+// ------------------------------------------------------------------------------------------------ comparison: exchange surfaces
+export const SURFACES = [
+  { id: 'lungs', name: 'Lungs (alveoli)', area: 'Millions of alveoli: about 70 m² in an adult', thin: 'Alveolar wall and capillary wall: each one cell thick (< 1 µm in total)', blood: 'Dense capillary network', vent: 'Breathing replaces the air', what: 'O₂ in, CO₂ out' },
+  { id: 'intestine', name: 'Small intestine (villi)', area: 'Villi, and microvilli on their cells', thin: 'Wall of each villus is one cell thick', blood: 'Capillaries in each villus', vent: 'Food moves along (peristalsis)', what: 'Products of digestion absorbed' },
+  { id: 'gills', name: 'Fish gills', area: 'Many filaments, each with many thin lamellae', thin: 'Lamellae are thin', blood: 'Many capillaries; blood flows opposite to the water', vent: 'Water is pumped over the gills', what: 'O₂ in, CO₂ out' },
+  { id: 'roots', name: 'Plant roots', area: 'Root hair cells', thin: 'Thin cell wall and membrane', blood: '– (xylem carries water away)', vent: '–', what: 'Water and mineral ions absorbed' },
+  { id: 'leaves', name: 'Leaves', area: 'Broad, flat leaves; air spaces inside', thin: 'Thin leaves; short distance to cells', blood: '– (veins)', vent: 'Stomata open and close', what: 'CO₂ in, O₂ and water vapour out' }
+];
+const EXCH = {
+  id: 'exchange', aim: 'To compare exchange surfaces in different organisms and to explain why large, multicellular organisms need them, using surface area to volume ratio.',
+  vars: { iv: 'Side length of a cube-shaped model organism (cm)', dv: 'Surface area to volume ratio', cv: 'Shape (always a cube)' },
+  predict: 'Predict: what happens to the surface area to volume ratio as an organism gets bigger?',
+  method: ['Change the side length of the cube and select “Record” for at least THREE sizes.', 'Compare your ratios.', 'Study the table of exchange surfaces: what do they all have in common?'],
+  need: (inv) => sortedKeys(inv.rows).length >= 3,
+  needText: 'Record the ratio for at least three cube sizes.',
+  model(app, inv, save) {
+    let s = 1;
+    const out = h('p', { class: 'small', role: 'status', 'aria-live': 'polite' }), tbl = h('div', {});
+    const show = () => {
+      out.textContent = `Side ${s} cm: surface area = 6 × ${s} × ${s} = ${6 * s * s} cm² · volume = ${s}³ = ${s ** 3} cm³ · ratio = ${r(cubeSAV(s), 2)} : 1`;
+      const rows = inv.rows || {};
+      tbl.innerHTML = tableHTML(['Side / cm', 'Surface area / cm²', 'Volume / cm³', 'SA : V'], sortedKeys(rows).map(k => [k, 6 * k * k, k ** 3, `${rows[k]} : 1`]), 'Your results');
+    };
+    const rec = h('button', { class: 'btn primary small', onclick: () => { save({ rows: { ...(inv.rows || {}), [s]: r(cubeSAV(s), 2) } }); show(); } }, 'Record');
+    show();
+    return h('div', {}, slider('Side length of the cube, cm', 1, 10, 1, s, ' cm', (x) => { s = x; show(); }), rec, out, tbl,
+      h('div', { html: tableHTML(['Exchange surface', 'Large surface area', 'Short distance (thin)', 'Transport / blood supply', 'Keeps the gradient by…', 'Exchanges'], SURFACES.map(x => [x.name, x.area, x.thin, x.blood, x.vent, x.what]), 'Comparing exchange surfaces') }),
+      h('p', { class: 'small muted' }, 'Single-celled organisms have a large surface area to volume ratio, so diffusion across the cell membrane is enough. In large multicellular organisms the ratio is small and the distance to the middle is long, so they need exchange surfaces and a transport system.'));
+  },
+  qs: EXCHANGE_QUESTIONS,
+  conclusion: 'Write a conclusion: why do large organisms need specialised exchange surfaces, and what features make them effective?',
+  limits: ['Real organisms are not cubes; the cube only shows the trend.', 'Surface areas in the table are typical values.', 'Exchange also depends on how much each organism needs (its rate of respiration).']
+};
+
+export const INVS = { ventilation: INV1, diffusion: INV2, exercise: INV3, yeast: INV4, debt: INV5, volumes: INV6, exchange: EXCH };
 
 /** finished when: data requirement met, a conclusion written, and every question that counts on this pathway answered */
 export function invComplete(d, id) {
@@ -246,9 +376,6 @@ export function invComplete(d, id) {
 }
 
 export function openInvestigation(app, id) {
-  if (id === 'datalab') return openDataLab(app);
-  if (id === 'homeostasis') return openSimulator(app);
-  if (id === 'treatment') return openTreatment(app);
   const I = INVS[id]; if (!I) return null;
   app.nav.exitLock();
   const store = app.store, inv = store.inv(id);
@@ -268,7 +395,7 @@ export function openInvestigation(app, id) {
   autosave(evalTa, (v) => save({ evaluation: v }));
   const optional = !expeditionOf(store.data).investigations.includes(id);
   const content = h('div', { class: 'inv' },
-    h('p', { class: 'inv-badge small' }, h('strong', {}, 'Virtual investigation'), ' – a simulation using the expedition’s kidney model. It is NOT an AQA required practical (this topic has none). ', optional ? 'Optional in your current expedition.' : ''),
+    h('p', { class: 'inv-badge small' }, h('strong', {}, id === 'exchange' ? 'Comparison activity' : 'Virtual investigation'), ' – a simulation using the expedition’s respiration model. It is NOT an AQA required practical (topic 4.4.2 has none). ', optional ? 'Optional in your current expedition.' : ''),
     h('section', {}, h('h3', {}, 'Aim'), h('p', {}, I.aim)),
     h('section', {}, h('h3', {}, 'Variables'), h('ul', { class: 'small' }, h('li', {}, h('strong', {}, 'Independent: '), I.vars.iv), h('li', {}, h('strong', {}, 'Dependent: '), I.vars.dv), h('li', {}, h('strong', {}, 'Control: '), I.vars.cv))),
     h('section', {}, h('h3', {}, 'Prediction'), h('label', { class: 'small' }, I.predict), pred),
@@ -276,7 +403,7 @@ export function openInvestigation(app, id) {
     h('section', { class: 'card' }, h('h3', {}, 'Results'), I.model(app, inv, save)),
     h('section', {}, h('h3', {}, 'Analysis'), ...I.qs.map(q => h('div', { class: questionCounts(q, pathwayOf(store.data)) ? '' : 'optional-q' }, renderQuestion(q, store, { onDone: check })))),
     h('section', {}, h('h3', {}, 'Conclusion'), h('label', { class: 'small' }, I.conclusion), concl),
-    h('section', {}, h('h3', {}, 'Evaluation'), h('p', { class: 'small' }, 'Limitations of this virtual investigation:'), h('ul', { class: 'small' }, I.limits.map(l => h('li', {}, l))), h('label', { class: 'small' }, 'Your evaluation (optional): how could the investigation or the model be improved?'), evalTa),
+    h('section', {}, h('h3', {}, 'Evaluation'), h('h4', {}, 'Limits of this model'), h('p', { class: 'small' }, 'Limitations of this virtual investigation:'), h('ul', { class: 'small' }, I.limits.map(l => h('li', {}, l))), h('label', { class: 'small' }, 'Your evaluation (optional): how could the investigation or the model be improved?'), evalTa),
     status);
   check();
   return openModal({ title: INV_NAMES[id], wide: true, className: 'xwide', content });
@@ -289,13 +416,13 @@ export function openInvestigationMenu(app) {
   const item = (id, desc) => h('button', { class: 'station-btn', onclick: () => { m.close(); openInvestigation(app, id); } },
     h('span', {}, h('strong', {}, INV_NAMES[id], invDone(d, id) ? ' ✓' : ''), h('br'), h('span', { class: 'small muted' }, desc, ex.investigations.includes(id) ? '' : ' · optional in this expedition')));
   m = openModal({ title: 'Investigations and activities', wide: true, content: h('div', {},
-    h('p', { class: 'small muted' }, 'Five VIRTUAL investigations and three interactive activities. None is an AQA required practical. All results come from the same kidney model as the 3D scenes.'),
+    h('p', { class: 'small muted' }, 'Six VIRTUAL investigations and one comparison activity. None is an AQA required practical. All results come from the same respiration model as the 3D scenes.'),
     h('h3', {}, 'Virtual investigations'),
     h('div', { class: 'station-grid' },
-      item('filter', 'Blood pressure, particle size and filtration (WS 2.2, 3.5)'), item('reabs', 'Energy, active transport and glucose reabsorption'),
-      item('adh', 'Higher Tier: ADH level and urine volume; repeats and anomalies (WS 3.5)'), item('dialysis', 'Dialysis fluid composition and concentration gradients (WS 1.4)'),
-      item('data', 'Urine tests from five fictional volunteers (MS 4a, WS 3.5)')),
-    h('h3', {}, 'Interactive activities'),
-    h('div', { class: 'station-grid' }, item('datalab', 'Tables ↔ bar charts of glucose, ions and urea (MS 4a)'), item('homeostasis', 'Water balance with negative feedback on and off'), item('treatment', 'Dialysis or transplant? Fictional case studies (WS 1.5)'))) });
+      item('ventilation', 'KS3: volume and pressure in a model chest (bell-jar / syringe model)'), item('diffusion', 'Surface area, distance and gradient in the alveoli (MS 1c)'),
+      item('exercise', 'Exercise, heart rate and breathing rate; repeats and anomalies (WS 3.5)'), item('yeast', 'Temperature and fermentation in yeast; optimum and denaturing (WS 2.2)'),
+      item('debt', 'Oxygen debt, lactic acid and recovery (includes Higher Tier)'), item('volumes', 'Spirometer trace: tidal volume, vital capacity, volume per minute (MS 1a)')),
+    h('h3', {}, 'Comparison'),
+    h('div', { class: 'station-grid' }, item('exchange', 'Lungs, villi, gills, roots and leaves; surface area to volume ratio'))) });
 }
 export { INVESTIGATIONS };
