@@ -5,6 +5,7 @@ import { buildTorso } from './envs/torso.js';
 import { buildAirways } from './envs/airways.js';
 import { buildEpithelium } from './envs/epithelium.js';
 import { buildAlveoli } from './envs/alveoli.js';
+import { buildBarrier } from './envs/barrier.js';
 import { setFlowCamera } from './kit.js';
 
 export const QUALITY = {
@@ -13,7 +14,7 @@ export const QUALITY = {
 };
 
 const BUILDERS = {
-  torso: buildTorso, airways: buildAirways, epithelium: buildEpithelium, alveoli: buildAlveoli
+  torso: buildTorso, airways: buildAirways, epithelium: buildEpithelium, alveoli: buildAlveoli, barrier: buildBarrier
 };
 export const ENV_IDS = Object.keys(BUILDERS);
 // distance (world units) within which hotspot markers are shown, per environment (an env may also set env.hsRange)

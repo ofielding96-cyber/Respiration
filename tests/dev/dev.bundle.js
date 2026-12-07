@@ -15240,6 +15240,60 @@
       return new _SphereGeometry(data.radius, data.widthSegments, data.heightSegments, data.phiStart, data.phiLength, data.thetaStart, data.thetaLength);
     }
   };
+  var TetrahedronGeometry = class _TetrahedronGeometry extends PolyhedronGeometry {
+    /**
+     * Constructs a new tetrahedron geometry.
+     *
+     * @param {number} [radius=1] - Radius of the tetrahedron.
+     * @param {number} [detail=0] - Setting this to a value greater than `0` adds vertices making it no longer a tetrahedron.
+     */
+    constructor(radius = 1, detail = 0) {
+      const vertices = [
+        1,
+        1,
+        1,
+        -1,
+        -1,
+        1,
+        -1,
+        1,
+        -1,
+        1,
+        -1,
+        -1
+      ];
+      const indices = [
+        2,
+        1,
+        0,
+        0,
+        3,
+        2,
+        1,
+        3,
+        0,
+        2,
+        3,
+        1
+      ];
+      super(vertices, indices, radius, detail);
+      this.type = "TetrahedronGeometry";
+      this.parameters = {
+        radius,
+        detail
+      };
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {TetrahedronGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _TetrahedronGeometry(data.radius, data.detail);
+    }
+  };
   var TorusGeometry = class _TorusGeometry extends BufferGeometry {
     /**
      * Constructs a new torus geometry.
@@ -30542,6 +30596,10 @@ void main() {
       }
     };
   }
+  var NORMAL_EXCHANGE = { area: 1, distance: 1, gradient: 1 };
+  var P50 = 3.5;
+  var HILL = 2.7;
+  var hbSaturation = (pO2) => pO2 <= 0 ? 0 : pO2 ** HILL / (pO2 ** HILL + P50 ** HILL);
   var LUNG_VOLUMES = { TV: 0.5, IRV: 3, ERV: 1.2, RV: 1.2 };
   var VC = LUNG_VOLUMES.TV + LUNG_VOLUMES.IRV + LUNG_VOLUMES.ERV;
   var TLC = VC + LUNG_VOLUMES.RV;
@@ -31521,10 +31579,10 @@ void main() {
     const env2 = makeEnv("epithelium", { unitUm: 1, radius: 140, fog: { color: 1709088, density: 6e-3 }, params: { cilia: true, smoke: false } });
     const G = env2.group;
     addLights(G, { sky: 16774894, ground: 3153960, hemi: 1.3, key: 1.5, keyPos: [40, 80, 60] });
-    const X0 = -44, X1 = 44, Z0 = -22, Z1 = 22, H = 26, CW = 3.6;
+    const X0 = -44, X1 = 44, Z02 = -22, Z12 = 22, H = 26, CW = 3.6;
     const cellsPos = [];
-    for (let iz = 0; Z0 + iz * CW * 1.55 <= Z1; iz++) for (let ix = 0; X0 + ix * CW * 1.8 <= X1; ix++) {
-      const x = X0 + ix * CW * 1.8 + iz % 2 * CW * 0.9 + (rand() - 0.5) * 0.4, z = Z0 + iz * CW * 1.55 + (rand() - 0.5) * 0.4;
+    for (let iz = 0; Z02 + iz * CW * 1.55 <= Z12; iz++) for (let ix = 0; X0 + ix * CW * 1.8 <= X1; ix++) {
+      const x = X0 + ix * CW * 1.8 + iz % 2 * CW * 0.9 + (rand() - 0.5) * 0.4, z = Z02 + iz * CW * 1.55 + (rand() - 0.5) * 0.4;
       cellsPos.push({ x, z, goblet: rand() < 0.17 });
     }
     const colG = new CylinderGeometry(CW, CW * 0.92, H, 6, 1);
@@ -31572,11 +31630,11 @@ void main() {
       }
     });
     G.add(granIM);
-    const bm = new Mesh(new BoxGeometry(X1 - X0 + 12, 1.2, Z1 - Z0 + 10), bioMat({ color: 13152448, roughness: 0.7, key: "ep-bm" }));
+    const bm = new Mesh(new BoxGeometry(X1 - X0 + 12, 1.2, Z12 - Z02 + 10), bioMat({ color: 13152448, roughness: 0.7, key: "ep-bm" }));
     bm.position.set(0, -H - 0.6, 0);
     bm.userData.pick = "basement membrane";
     G.add(bm);
-    const ct = new Mesh(new BoxGeometry(X1 - X0 + 12, 10, Z1 - Z0 + 10), bioMat({ color: 14861502, roughness: 0.75, mottle: 0.5, key: "ep-ct" }));
+    const ct = new Mesh(new BoxGeometry(X1 - X0 + 12, 10, Z12 - Z02 + 10), bioMat({ color: 14861502, roughness: 0.75, mottle: 0.5, key: "ep-ct" }));
     ct.position.set(0, -H - 6.2, 0);
     ct.userData.pick = "connective tissue (with blood capillaries)";
     G.add(ct);
@@ -31594,14 +31652,14 @@ void main() {
     ciliaIM.frustumCulled = false;
     G.add(ciliaIM);
     const solM = new MeshStandardMaterial({ color: 11065584, transparent: true, opacity: 0.12, roughness: 0.2, depthWrite: false, side: DoubleSide });
-    const sol = new Mesh(new BoxGeometry(X1 - X0, 6.3, Z1 - Z0), solM);
+    const sol = new Mesh(new BoxGeometry(X1 - X0, 6.3, Z12 - Z02), solM);
     sol.position.set(0, 3.15, 0);
     sol.userData.pick = "watery (periciliary) layer";
     G.add(sol);
     const mTex = cellSheetTexture({ base: "#e8e2b8", edge: "#c8c090", nucleus: "#c8c090", cells: 6, nuclei: false, seed: 33, elong: 2.5, jitter: 1, edgeW: 0.25, tone: 0.2 });
     const mucMap = tiled(mTex.map, 3, 2);
     const mucM = bioMat({ color: 15789256, roughness: 0.35, opacity: 0.55, map: mucMap, rimStrength: 0.3, side: DoubleSide, key: "ep-muc" });
-    const mucus = new Mesh(new BoxGeometry(X1 - X0, 4.6, Z1 - Z0, 1, 1, 1), mucM);
+    const mucus = new Mesh(new BoxGeometry(X1 - X0, 4.6, Z12 - Z02, 1, 1, 1), mucM);
     mucus.position.set(0, 8.8, 0);
     mucus.userData.pick = "mucus";
     G.add(mucus);
@@ -31614,24 +31672,24 @@ void main() {
     const bactIM = new InstancedMesh(bactG, bioMat({ color: 8042602, roughness: 0.5, key: "ep-bact" }), Math.round(NP / 2));
     bactIM.userData.pick = "trapped bacterium (microorganism)";
     bactIM.frustumCulled = false;
-    for (let i = 0; i < NP; i++) trapped.push({ m: dustIM, i, x: X0 + rand() * (X1 - X0), y: 7.5 + rand() * 2.6, z: Z0 + 2 + rand() * (Z1 - Z0 - 4), r: rand() * 6 });
-    for (let i = 0; i < Math.round(NP / 2); i++) trapped.push({ m: bactIM, i, x: X0 + rand() * (X1 - X0), y: 7.5 + rand() * 2.6, z: Z0 + 2 + rand() * (Z1 - Z0 - 4), r: rand() * 6 });
+    for (let i = 0; i < NP; i++) trapped.push({ m: dustIM, i, x: X0 + rand() * (X1 - X0), y: 7.5 + rand() * 2.6, z: Z02 + 2 + rand() * (Z12 - Z02 - 4), r: rand() * 6 });
+    for (let i = 0; i < Math.round(NP / 2); i++) trapped.push({ m: bactIM, i, x: X0 + rand() * (X1 - X0), y: 7.5 + rand() * 2.6, z: Z02 + 2 + rand() * (Z12 - Z02 - 4), r: rand() * 6 });
     G.add(dustIM, bactIM);
     const tarIM = new InstancedMesh(new SphereGeometry(0.7, 8, 6), new MeshStandardMaterial({ color: 4863008, roughness: 0.4 }), 40);
     tarIM.userData.pick = "tar from cigarette smoke";
     tarIM.visible = false;
     for (let i = 0; i < 40; i++) {
-      M.compose(P2.set(X0 + rand() * (X1 - X0), 0.5 + rand() * 9, Z0 + rand() * (Z1 - Z0)), Q.identity(), S.setScalar(0.6 + rand()));
+      M.compose(P2.set(X0 + rand() * (X1 - X0), 0.5 + rand() * 9, Z02 + rand() * (Z12 - Z02)), Q.identity(), S.setScalar(0.6 + rand()));
       tarIM.setMatrixAt(i, M);
     }
     G.add(tarIM);
-    const ar = arrow(V(18, 15.5, Z1 - 2), V(-18, 15.5, Z1 - 2), 16773280, 0.45);
+    const ar = arrow(V(18, 15.5, Z12 - 2), V(-18, 15.5, Z12 - 2), 16773280, 0.45);
     G.add(ar);
     const lab = labelSprite("\u2190 mucus is moved towards the throat (pharynx), then swallowed", { font: 26 });
-    lab.position.set(0, 19, Z1 - 2);
+    lab.position.set(0, 19, Z12 - 2);
     G.add(lab);
     const lab2 = labelSprite("towards the lungs \u2192", { font: 22, bg: "rgba(10,20,30,0.6)" });
-    lab2.position.set(X1 - 4, 18, Z1 - 2);
+    lab2.position.set(X1 - 4, 18, Z12 - 2);
     G.add(lab2);
     let t2 = 0, beat = 1, mucusV = 0;
     const E = new Euler();
@@ -31680,14 +31738,14 @@ void main() {
       e_clear: vp([34, 34, 62], [-4, 2, 0])
     };
     env2.anchors = {
-      cilia: V(6, 5.5, Z1),
+      cilia: V(6, 5.5, Z12),
       goblet: V(gob[Math.floor(gob.length / 2)].x, 0.5, gob[Math.floor(gob.length / 2)].z),
-      mucus: V(-14, 11.5, Z1),
-      sol: V(-24, 3, Z1),
-      trapped: V(10, 10.5, Z1),
-      cell: V(-6, -12, Z1),
-      basement: V(14, -H - 1, Z1 + 4),
-      direction: V(-18, 15.5, Z1 - 2)
+      mucus: V(-14, 11.5, Z12),
+      sol: V(-24, 3, Z12),
+      trapped: V(10, 10.5, Z12),
+      cell: V(-6, -12, Z12),
+      basement: V(14, -H - 1, Z12 + 4),
+      direction: V(-18, 15.5, Z12 - 2)
     };
     env2.hsRange = 160;
     return env2;
@@ -31857,7 +31915,7 @@ void main() {
       jointIM.setColorAt(i, colAt(n.p.x).lerp(new Color(16042184), 0.2));
     });
     G.add(capIM, jointIM);
-    const glassM = bioMat({ color: 15775932, roughness: 0.3, mottle: 0.05, rimStrength: 0.6, rim: 16771304, opacity: 0.3, side: DoubleSide, key: "alv-glass" });
+    const glassM = bioMat({ color: 15775932, roughness: 0.3, mottle: 0.05, rimStrength: 0.9, rim: 16777215, opacity: 0.4, side: DoubleSide, key: "alv-glass" });
     glassM.depthWrite = false;
     const glass = new Mesh(mergeGeometries(paths.map((pc) => {
       const g = varTubeGeo(pc, () => capR * 1.05, { seg: 60, radial: 10 });
@@ -32007,6 +32065,200 @@ void main() {
     return bioMat({ color: 16777215, roughness: 0.45, mottle: 0.12, rimStrength: 0.3, rim: 16770276, key: "alv-cap" });
   }
 
+  // src/world/envs/barrier.js
+  var LAYERS = [
+    // [id, x0, x1, colour, pick]
+    ["film", 0, 1.2, 12575988, "moist lining (water film with surfactant)"],
+    ["type1", 1.2, 3.4, 15907008, "alveolar wall cell (type I cell, very thin)"],
+    ["bm", 3.4, 4.4, 14207200, "basement membrane (shared)"],
+    ["endo", 4.4, 6.6, 15247528, "capillary wall cell (endothelium, one cell thick)"],
+    ["plasma", 6.6, 12, 16048816, "plasma"],
+    ["rbcm", 12, 12.8, 13119550, "red blood cell membrane"]
+  ];
+  var Y0 = -15;
+  var Y1 = 15;
+  var Z0 = -12;
+  var Z1 = 12;
+  var AIR0 = -30;
+  var RBC1 = 34;
+  function buildBarrier(ctx) {
+    const { low } = ctx, rand = rng(77);
+    const env2 = makeEnv("barrier", { unitUm: null, radius: 120, fog: { color: 1317412, density: 6e-3 }, params: { gas: "o2", exchange: true } });
+    const G = env2.group;
+    addLights(G, { sky: 16054015, ground: 2367530, hemi: 1.35, key: 1.4, keyPos: [-30, 60, 80] });
+    const layerMeshes = {};
+    LAYERS.forEach(([id, x0, x1, col3, pick]) => {
+      const g = new BoxGeometry(x1 - x0, Y1 - Y0, Z1 - Z0, 1, 18, 14), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i), z = p.getZ(i);
+        p.setX(i, p.getX(i) + 0.18 * Math.sin(y * 0.4 + z * 0.3 + x0));
+      }
+      g.computeVertexNormals();
+      g.translate((x0 + x1) / 2, (Y0 + Y1) / 2, 0);
+      const op = id === "plasma" ? 0.35 : id === "film" ? 0.5 : 0.78;
+      const m = new Mesh(g, bioMat({ color: col3, roughness: 0.55, mottle: 0.25, opacity: op, side: DoubleSide, rimStrength: 0.3, key: "bar-" + id }));
+      m.material.depthWrite = false;
+      m.userData.pick = pick;
+      m.renderOrder = 2;
+      G.add(m);
+      layerMeshes[id] = m;
+    });
+    const rbcIn = new Mesh(new BoxGeometry(RBC1 - 12.8, Y1 - Y0, Z1 - Z0), bioMat({ color: 13647952, roughness: 0.5, opacity: 0.14, side: DoubleSide, key: "bar-rbcin" }));
+    rbcIn.material.depthWrite = false;
+    rbcIn.position.set((12.8 + RBC1) / 2, 0, 0);
+    rbcIn.userData.pick = "inside a red blood cell";
+    G.add(rbcIn);
+    const nucM = bioMat({ color: 9067168, roughness: 0.5, key: "bar-nuc" });
+    [[2.3, 9, -6], [5.5, -9, 5]].forEach(([x, y, z]) => {
+      const n = new Mesh(blobGeo(1.3, { seg: 14, sx: 0.7, sy: 2, sz: 1.6, seed: x }), nucM);
+      n.position.set(x, y, z);
+      n.userData.pick = "nucleus";
+      G.add(n);
+    });
+    const NH = low ? 10 : 16, hbs = [], subG = blobGeo(1.05, { seg: 12, amp: 0.15, seed: 4 });
+    const subIM = new InstancedMesh(subG, new MeshStandardMaterial({ roughness: 0.55, color: 16777215 }), NH * 4);
+    subIM.userData.pick = "haemoglobin (4 subunits)";
+    const M = new Matrix4(), Q = new Quaternion(), P2 = V(), S = V(1, 1, 1), col2 = new Color();
+    const tetra = [V(1, 1, 1), V(1, -1, -1), V(-1, 1, -1), V(-1, -1, 1)].map((v2) => v2.multiplyScalar(0.62));
+    for (let h = 0; h < NH; h++) {
+      const c = V(15.5 + rand() * (RBC1 - 18), Y0 + 3 + rand() * (Y1 - Y0 - 6), Z0 + 3 + rand() * (Z1 - Z0 - 6));
+      const sites = tetra.map((t2) => ({ p: c.clone().add(t2.clone().multiplyScalar(1.55)), bound: null }));
+      hbs.push({ c, sites });
+      tetra.forEach((t2, k) => {
+        M.compose(c.clone().add(t2), Q.identity(), S.setScalar(1));
+        subIM.setMatrixAt(h * 4 + k, M);
+      });
+    }
+    G.add(subIM);
+    const hco = [], NB = low ? 10 : 18;
+    const hcoIM = new InstancedMesh(new TetrahedronGeometry(0.75), new MeshStandardMaterial({ color: 15775864, roughness: 0.5, emissive: 4202496, emissiveIntensity: 0.3 }), NB);
+    hcoIM.userData.pick = "hydrogencarbonate ion (carries most CO\u2082 in the plasma)";
+    for (let i = 0; i < NB; i++) hco.push({ p: V(7 + rand() * 4.6, Y0 + 1 + rand() * (Y1 - Y0 - 2), Z0 + 1 + rand() * (Z1 - Z0 - 2)), r: rand() * 6 });
+    G.add(hcoIM);
+    const box = { min: V(AIR0, Y0 + 0.5, Z0 + 0.5), max: V(RBC1, Y1 - 0.5, Z1 - 0.5) };
+    const o2 = randomWalkers({ id: "o2", n: low ? 70 : 110, size: 1.2, box, axis: 0, dir: 1, jitter: 5, drift: 1.4, gate: 0, rand });
+    const co2 = randomWalkers({ id: "co2", n: low ? 22 : 36, size: 1.2, box, axis: 0, dir: -1, jitter: 5, drift: 1.4, gate: 0, rand });
+    o2.parts.forEach((q) => {
+      q.p[0] = AIR0 + Math.pow(rand(), 1.6) * (RBC1 - AIR0);
+    });
+    co2.parts.forEach((q) => {
+      q.p[0] = RBC1 - Math.pow(rand(), 1.6) * (RBC1 - AIR0);
+    });
+    {
+      let k = 0;
+      const free = o2.parts.slice().sort((a, b) => b.p[0] - a.p[0]);
+      hbs.forEach((h) => h.sites.forEach((s) => {
+        if (rand() < 0.72 && k < free.length) {
+          const q = free[k++];
+          s.bound = q;
+          q.hold = 1e9;
+          q.p[0] = s.p.x;
+          q.p[1] = s.p.y;
+          q.p[2] = s.p.z;
+        }
+      }));
+    }
+    G.add(o2.mesh, co2.mesh);
+    const n2 = randomWalkers({ id: "n2", n: low ? 24 : 44, size: 1, box: { min: V(AIR0, Y0 + 0.5, Z0 + 0.5), max: V(-1, Y1 - 0.5, Z1 - 0.5) }, axis: 0, dir: 1, jitter: 5, drift: 0, rand });
+    n2.recycle = false;
+    G.add(n2.mesh);
+    const lab = (t2, x, y) => {
+      const s = labelSprite(t2, { font: 22, bg: "rgba(10,20,30,0.66)" });
+      s.position.set(x, y, Z1);
+      G.add(s);
+      return s;
+    };
+    lab("AIR in the alveolus", -16, Y1 + 3);
+    lab("BLOOD", 9, Y1 + 3);
+    lab("inside a red blood cell", 24, Y1 + 3);
+    const key = labelSprite("Particles are symbols, hugely enlarged \xB7 layers \u2248 20\xD7 thicker than real", { font: 20, bg: "rgba(40,30,10,0.75)" });
+    key.position.set(2, Y0 - 3.2, Z1);
+    G.add(key);
+    const kOff = 0.18;
+    let bound = 0;
+    env2.updaters.push((dt) => {
+      const showO2 = env2.params.gas !== "co2", showCO2 = env2.params.gas !== "o2";
+      o2.mesh.visible = showO2;
+      co2.mesh.visible = showCO2;
+      hcoIM.visible = showCO2;
+      o2.enabled = co2.enabled = env2.params.exchange !== false;
+      o2.update(dt);
+      co2.update(dt);
+      n2.update(dt);
+      bound = 0;
+      for (const h of hbs) for (const s of h.sites) {
+        if (s.bound) {
+          bound++;
+          if (rand() < kOff * dt) {
+            s.bound.hold = 0;
+            s.bound.p[0] += 0.6;
+            s.bound = null;
+          }
+        }
+      }
+      for (const q of o2.parts) {
+        if (q.hold > 0 || q.p[0] < 13) continue;
+        for (const h of hbs) {
+          if (Math.abs(q.p[0] - h.c.x) > 2.6) continue;
+          for (const s of h.sites) if (!s.bound) {
+            const dx = q.p[0] - s.p.x, dy = q.p[1] - s.p.y, dz = q.p[2] - s.p.z;
+            if (dx * dx + dy * dy + dz * dz < 3.2) {
+              s.bound = q;
+              q.hold = 1e9;
+              q.p[0] = s.p.x;
+              q.p[1] = s.p.y;
+              q.p[2] = s.p.z;
+              break;
+            }
+          }
+          if (q.hold > 0) break;
+        }
+      }
+      hbs.forEach((h, i) => h.sites.forEach((s, k) => subIM.setColorAt(i * 4 + k, rbcColour(s.bound ? 1 : 0, col2))));
+      if (subIM.instanceColor) subIM.instanceColor.needsUpdate = true;
+      for (let i = 0; i < hco.length; i++) {
+        const c = hco[i];
+        c.r += dt;
+        M.compose(P2.copy(c.p).add(V(Math.sin(c.r * 1.3) * 0.4, Math.cos(c.r) * 0.4, 0)), Q.setFromAxisAngle(V(0.3, 1, 0.2).normalize(), c.r), S.setScalar(1));
+        hcoIM.setMatrixAt(i, M);
+      }
+      hcoIM.instanceMatrix.needsUpdate = true;
+    });
+    env2.counts = () => ({ o2In: o2.forward, o2Out: o2.back, co2Out: co2.forward, co2In: co2.back, bound, sites: hbs.length * 4 });
+    env2.resetCounts = () => {
+      o2.resetCounts();
+      co2.resetCounts();
+    };
+    env2.model = { satArterial: hbSaturation(NORMAL_EXCHANGE?.pO2Arterial ?? 13.3) };
+    env2.onSet.gas = () => env2.resetCounts();
+    env2.onEnterVp = (id) => {
+      env2.set("gas", id === "br_co2" ? "co2" : id === "br_o2" || id === "br_hb" ? "o2" : "both");
+      env2.set("exchange", true);
+    };
+    env2.vps = {
+      br_layers: vp([-2, 5, 24], [6.5, 0, 0]),
+      br_o2: vp([-6, 10, 58], [2, 0, 0]),
+      br_co2: vp([10, 10, 58], [2, 0, 0]),
+      br_hb: vp([30, 4, 26], [22, 0, 0])
+    };
+    env2.anchors = {
+      air: V(-18, 8, Z1),
+      film: V(0.6, 11, Z1 + 0.5),
+      type1: V(2.3, 3, Z1 + 0.5),
+      bm: V(3.9, -4, Z1 + 0.5),
+      endo: V(5.5, 6, Z1 + 0.5),
+      plasma: V(9.3, -10, Z1 + 0.5),
+      rbcm: V(12.4, 9, Z1 + 0.5),
+      hb: hbs[0].c.clone().add(V(0, 2, 0)),
+      o2: V(-10, -6, Z1),
+      co2: V(-8, 4, Z1),
+      hco3: V(9.3, 0, Z1 - 2),
+      gradient: V(-2, -12, Z1)
+    };
+    env2.hsRange = 140;
+    return env2;
+  }
+
   // src/world/world.js
   var QUALITY = {
     high: { q: 1, pixelRatio: 1.5 },
@@ -32016,7 +32268,8 @@ void main() {
     torso: buildTorso,
     airways: buildAirways,
     epithelium: buildEpithelium,
-    alveoli: buildAlveoli
+    alveoli: buildAlveoli,
+    barrier: buildBarrier
   };
   var ENV_IDS = Object.keys(BUILDERS);
   var HS_RANGE = { torso: 30 };
