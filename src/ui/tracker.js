@@ -156,7 +156,7 @@ function profileSVG(prof, stage) {
 function insight(stage, gas, T) {
   const co2 = gas === 'co2';
   switch (stage) {
-    case 'atmosphere': return co2 ? 'Carbon dioxide ends its journey here: exhaled air is about 4 % CO₂, a hundred times more than inhaled air (0.04 %).' : 'Air is about 21 % oxygen and 79 % nitrogen. Only part of the oxygen you breathe in is absorbed.';
+    case 'atmosphere': return co2 ? 'Carbon dioxide ends its journey here: exhaled air is about 4 % CO₂, a hundred times more than inhaled air (0.04 %).' : 'Air is about 21 % oxygen; almost all the rest is nitrogen and other gases. Only part of the oxygen you breathe in is absorbed.';
     case 'airways': return 'The airways only carry air: their walls are too thick for gas exchange. The air is warmed, moistened and filtered on the way.';
     case 'alveoli': return co2 ? 'Carbon dioxide diffuses from the blood into the alveoli, because its concentration is lower in the alveolar air.' : 'Breathing keeps the alveolar air rich in oxygen, so the concentration gradient into the blood stays steep.';
     case 'pulmcap': return co2 ? 'Blood arriving from the body has more CO₂ than the alveolar air, so CO₂ diffuses out. Most is carried in the plasma.' : `Oxygen diffuses into the blood and binds to haemoglobin: ${Math.round((T.o2.saturation || 0) * 100)} % loaded by the end of the capillary.`;

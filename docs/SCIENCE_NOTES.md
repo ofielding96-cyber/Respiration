@@ -16,7 +16,7 @@ They are labelled in the app as model values for learning, not for medical or tr
 ## Air and breathing
 
 * **Air composition.**
-  * Inhaled air: 21 % O₂, 0.04 % CO₂ and about 79 % N₂ (with argon).
+  * Inhaled air: 21 % O₂, 0.04 % CO₂; the rest (about 79 %) is nitrogen and other gases (mainly argon).
   * Exhaled air: about 16 % O₂ and 4 % CO₂, saturated with water vapour.
   * Exhaled air still contains most of its oxygen. At rest only about a quarter of the inhaled oxygen is absorbed. The minute model reproduces this; the test checks a fraction between 0.15 and 0.35.
 * **Ventilation (KS3).**

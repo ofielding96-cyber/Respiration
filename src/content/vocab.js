@@ -67,7 +67,7 @@ export const VOCAB = {
   'muscle fibre': 'A muscle cell: long, with many nuclei and many mitochondria.',
   'myofibril': 'A bundle of protein filaments inside a muscle fibre that shortens when the muscle contracts. (Beyond GCSE)',
   'net movement': 'The overall movement after movements in both directions are taken into account.',
-  'nitrogen': 'The main gas in air (about 78–79 %). The body does not use it.',
+  'nitrogen': 'The main gas in air (about 78 %; with argon and other gases, the non-oxygen part is about 79 %). The body does not use it.',
   'oxygen': 'A gas (O₂) needed for aerobic respiration. About 21 % of the air.',
   'oxygen debt': 'Lactic acid builds up and creates an oxygen debt. Higher Tier: the extra oxygen the body needs after exercise to react with the accumulated lactic acid and remove it from the cells.',
   'oxygenated': 'Blood carrying a lot of oxygen. Bright red.',

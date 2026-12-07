@@ -13,7 +13,7 @@
 //
 // Key audit decisions: the MECHANISM of breathing (diaphragm, intercostals, pressure) is not in AQA 8461 → support + ks3.
 // Cilia and mucus are examined in 4.3.1.6, not here → support. ATP, glycolysis, partial pressure, bicarbonate, surfactant,
-// pneumocytes, lobes → beyond. The symbol equation → support. The definition of oxygen debt and the conversion of lactic acid
+// pneumocytes, lobes → beyond. Recognising C₆H₁₂O₆, O₂ and CO₂ → core (4.4.2.1); the balanced symbol equation → support. The definition of oxygen debt and the conversion of lactic acid
 // to glucose in the liver → ht. Nothing here is Separate-Biology only (all of it is also in Combined Science).
 
 export const CLS = {
@@ -97,7 +97,7 @@ export const HOTSPOT_CLASS = {
   h_mi_aerobic: S('4.4.2.1', [['core', 'Aerobic respiration: glucose + oxygen → carbon dioxide + water']], true),
   h_mi_uses: S('4.4.2.1', [['core', 'Organisms need energy for chemical reactions to build larger molecules, movement and keeping warm'], ['support', 'Metabolism (4.4.2.3)']], true),
   h_mi_cristae: S('4.4.2.1', [['beyond', 'Cristae, the electron transport chain and the Krebs cycle']]),
-  h_mo_atoms: S('4.4.2.1', [['core', 'Respiration is exothermic: energy is transferred'], ['support', 'The balanced symbol equation; conservation of atoms']], true),
+  h_mo_atoms: S('4.4.2.1', [['core', 'Respiration is exothermic: energy is transferred'], ['core', 'Recognise the chemical symbols C₆H₁₂O₆, O₂ and CO₂'], ['support', 'The balanced symbol equation; conservation of atoms']], true),
   h_mo_balance: S('4.4.2.1', [['support', 'Glucose is C₆H₁₂O₆ (recognised from 4.4.1.1)'], ['beyond', 'Ring structure; bond energies (Chemistry)']]),
   h_cy_lactic: S('4.4.2.1', [['core', 'Anaerobic respiration in muscles: glucose → lactic acid']], true),
   h_cy_less: S('4.4.2.1', [['core', 'Anaerobic respiration transfers much less energy because the oxidation of glucose is incomplete'], ['beyond', 'ATP yields']], true),

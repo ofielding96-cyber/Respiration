@@ -19,7 +19,7 @@ export const HOTSPOTS = [
       o('Nose or mouth → trachea → bronchi → bronchioles → alveoli', 1, 'Correct.'), o('Nose → bronchi → trachea → alveoli', 0, 'The trachea comes before it divides into the bronchi.'),
       o('Mouth → oesophagus → lungs', 0, 'The oesophagus carries food to the stomach.'), o('Nose → alveoli → bronchi → trachea', 0, 'That is the order air LEAVES.')]) },
   { id: 'h_air', stop: 't_body', anchor: 'air', title: 'What is in the air you breathe?',
-    text: 'The air you breathe in is about 21 % oxygen, 79 % nitrogen and only 0.04 % carbon dioxide. The air you breathe out is about 16 % oxygen and 4 % carbon dioxide – and it is warm and full of water vapour.',
+    text: 'The air you breathe in is about 21 % oxygen and only 0.04 % carbon dioxide; nearly all the rest is nitrogen and other gases. The air you breathe out is about 16 % oxygen and 4 % carbon dioxide – and it is warm and full of water vapour.',
     k3: 'Air is a MIXTURE. Breathed-in air has about 21 % oxygen. Breathed-out air still has about 16 % oxygen, but more carbon dioxide (about 4 %).',
     sf: 'Only part of the oxygen is absorbed, so exhaled air still contains plenty of oxygen (that is why rescue breaths work). Exhaled air carries away carbon dioxide and water made in respiration.',
     vocab: ['oxygen', 'carbon dioxide', 'nitrogen', 'water vapour'],
@@ -97,7 +97,7 @@ export const HOTSPOTS = [
     vocab: ['respiration', 'exothermic', 'glucose'],
     misconception: '“Respiration only happens in the lungs”, or “only during exercise”. It happens in every living cell, all the time – even when you are asleep.',
     narr: 'Respiration is a chemical reaction in every living cell. It transfers energy from glucose, all the time.',
-    deep: 'Plants and microorganisms respire too – day and night.',
+    deep: 'Plants and microorganisms respire too. Plant cells respire all the time, day and night; photosynthesis happens only in the light.',
     q: mcq('Where does respiration take place?', [
       o('In every living cell, all the time', 1, 'Correct.'), o('Only in the lungs', 0, 'The lungs are for gas exchange; respiration is in all cells.'),
       o('Only in muscles during exercise', 0, 'Exercise increases its rate in muscle, but it never stops in any cell.'), o('Only in the blood', 0, 'Red blood cells respire too, but so does every other cell.')]) },
@@ -538,7 +538,7 @@ export const HOTSPOTS = [
     vocab: ['atom', 'molecule', 'exothermic'],
     misconception: '“Carbon dioxide is just used-up oxygen.” The carbon comes from glucose. The oxygen atoms from O₂ end up in water molecules.',
     narr: 'Six carbon, twelve hydrogen and eighteen oxygen atoms on each side: the atoms are rearranged.',
-    deep: 'The symbol equation is not required for GCSE Biology, but you will meet these symbols in chemistry and in photosynthesis.',
+    deep: 'You should recognise the chemical symbols C₆H₁₂O₆ (glucose), O₂ (oxygen) and CO₂ (carbon dioxide) – AQA 4.4.2.1. Writing the full balanced equation is supporting context, not a requirement.',
     q: mcq('How many oxygen atoms are on each side of the balanced equation?', [
       o('18', 1, 'Correct: 6 in glucose + 12 in 6 O₂ = 18; and 12 in 6 CO₂ + 6 in 6 H₂O = 18.'), o('6', 0, 'Count the atoms in the oxygen molecules too.'), o('12', 0, 'Count the oxygen atoms in glucose too.'), o('2', 0, 'No.')], 'AO2') },
   { id: 'h_mo_balance', stop: 'mo_equation', anchor: 'glucose', title: 'The glucose molecule',
@@ -568,7 +568,7 @@ export const HOTSPOTS = [
     vocab: ['incomplete oxidation'],
     misconception: '“Anaerobic respiration releases no energy.” It does transfer energy – just much less per glucose.',
     narr: 'Anaerobic respiration transfers much less energy per glucose, because glucose is only partly broken down.',
-    deep: 'Beyond GCSE: about 2 ATP per glucose anaerobically compared with about 30–32 aerobically (this app uses 32).',
+    deep: 'Beyond GCSE: about 2 ATP per glucose anaerobically compared with roughly 30–32 aerobically. ATP is an energy carrier, so ATP counts are only an approximate guide to the energy transferred, not an exact measure.',
     q: mcq('Why does anaerobic respiration transfer less energy than aerobic respiration?', [
       o('Glucose is only partly broken down (incomplete oxidation)', 1, 'Correct.'), o('It uses no glucose', 0, 'It uses glucose.'), o('It happens in the mitochondria', 0, 'It happens in the cytoplasm.'), o('It makes carbon dioxide', 0, 'In muscle it makes only lactic acid.')], 'AO1') },
   { id: 'h_cy_ferment', stop: 'cy_yeast', anchor: 'y_cell', title: 'Fermentation in yeast',

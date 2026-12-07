@@ -140,7 +140,7 @@ export class EnvControls {
   }
   molecules(env, body) {
     body.append(h('p', { class: 'small' }, 'C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O. Count the atoms of each colour: they are rearranged, not created or destroyed.'),
-      h('p', { class: 'small muted' }, 'The symbol equation is supporting context: GCSE requires the word equation. Carbon is dark grey, oxygen red and hydrogen white.'));
+      h('p', { class: 'small muted' }, 'Recognising the symbols C₆H₁₂O₆, O₂ and CO₂ is GCSE core (4.4.2.1); the balanced symbol equation is supporting context. Carbon is dark grey, oxygen red and hydrogen white.'));
   }
   anaerobic(env, body) {
     body.append(this.seg('Rate', [['high', 'Fast'], ['low', 'Slow']], env.params.rate, (v) => env.set('rate', v)),

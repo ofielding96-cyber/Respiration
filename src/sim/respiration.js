@@ -37,7 +37,8 @@ export function atomCount(side) {
 }
 /** true when every element balances */
 export function balanced(r) { const a = atomCount(r.react), b = atomCount(r.prod); return [...new Set([...Object.keys(a), ...Object.keys(b)])].every(el => a[el] === b[el]); }
-/** how many times more energy is transferred per glucose aerobically than anaerobically (muscle) */
+/** ratio of ATP made per glucose, aerobic : anaerobic (muscle). ATP is an energy carrier, so this is an approximate
+ *  indicator of how much more energy aerobic respiration transfers, not an exact energy measure. */
 export const ENERGY_RATIO = REACTIONS.aerobic.atp / REACTIONS.lactic.atp; // 16
 
 // ------------------------------------------------------------------------------------------------ air composition

@@ -13,7 +13,7 @@ export const MISCONCEPTIONS = [
     correct: 'Respiration happens continuously in every living cell, all the time. Exercise increases its rate in muscle.',
     links: ['h_resp', 'h_mi_uses', 'br1_q3', 'env:lab rest state'] },
   { id: 'mc_pure_o2', text: 'Inhaled air is pure oxygen.',
-    correct: 'Inhaled air is about 21 % oxygen and about 79 % nitrogen, with a tiny amount of carbon dioxide (0.04 %).',
+    correct: 'Inhaled air is about 21 % oxygen; nearly all the rest is nitrogen and other gases, with only a tiny amount of carbon dioxide (0.04 %).',
     links: ['h_air', 'br1_q4'] },
   { id: 'mc_exhale_no_o2', text: 'Exhaled air contains no oxygen.',
     correct: 'Exhaled air still contains about 16 % oxygen: only part of the oxygen is absorbed.',
